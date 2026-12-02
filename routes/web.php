@@ -7,6 +7,7 @@ use App\Http\Controllers\ExportController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\RequestController;
 use App\Http\Controllers\SetupController;
 use App\Http\Controllers\StatusController;
 use App\Http\Controllers\TaskController;
@@ -36,6 +37,20 @@ Route::middleware('auth')->group(function () {
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::get('/notifications/{id}', [NotificationController::class, 'open'])->name('notifications.open');
     Route::post('/notifications/read', [NotificationController::class, 'readAll'])->name('notifications.read');
+
+    // Requests (process engine)
+    Route::get('/requests', [RequestController::class, 'index'])->name('requests.index');
+    Route::get('/requests/{process}/new', [RequestController::class, 'create'])->name('requests.create');
+    Route::post('/requests/{process}', [RequestController::class, 'store'])->name('requests.store');
+    Route::get('/requests/{process}/coordination', [RequestController::class, 'coordination'])->name('requests.coordination');
+    Route::get('/requests/{process}/export.xlsx', [RequestController::class, 'excel'])->name('requests.excel');
+    Route::post('/request/{project:key}/team', [RequestController::class, 'team'])->name('requests.team');
+    Route::post('/request/{project:key}/stage', [RequestController::class, 'stage'])->name('requests.stage');
+    Route::post('/request/{project:key}/decision', [RequestController::class, 'decision'])->name('requests.decision');
+    Route::post('/request/{project:key}/info', [RequestController::class, 'info'])->name('requests.info');
+    Route::post('/request/{project:key}/reply', [RequestController::class, 'reply'])->name('requests.reply');
+    Route::post('/request/{project:key}/close', [RequestController::class, 'close'])->name('requests.close');
+    Route::get('/request/{project:key}/record.pdf', [RequestController::class, 'record'])->name('requests.record');
 
     // Projects
     Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');

@@ -3,8 +3,10 @@
 namespace App\Console\Commands;
 
 use App\Models\Department;
+use App\Models\Process;
 use App\Models\Project;
 use App\Models\User;
+use App\Services\Requests;
 use App\Services\Tasks;
 use Illuminate\Console\Command;
 
@@ -100,7 +102,20 @@ class DemoSeed extends Command
             ['Εκπαίδευση προσωπικού παραγωγής', 'production', 'production', 30, 50, 'open'],
         ]);
 
-        $this->info('Sample projects created: GRA, ERP, BRC.');
+        // Sample requests through the demo process.
+        if ($process = Process::where('key', 'product-request')->first()) {
+            $requests = app(Requests::class);
+            $base = ['kind' => 'Νέο', 'customer' => 'Μάρκετ Βορρά', 'market' => 'Ελλάδα', 'annual_volume' => '120.000 τεμ', 'priority' => 'Υψηλή'];
+            $a = $requests->submit($process, $base + ['product' => 'Κράκερ ολικής με σουσάμι', 'description' => 'Κράκερ 150 g σε doypack, χωρίς φοινικέλαιο.',
+                'claims' => ['Vegan'], 'target_price' => '0,85 €/τεμ', 'sample_date' => $day(20), 'notes' => 'Πελάτης με προοπτική για 3 κωδικούς.'], [], $u('sales'));
+            $requests->formTeam($a, ['rnd' => $u('manager')->id, 'production' => $u('production')->id, 'procurement' => null, 'quality' => null], $u('manager'));
+            $requests->setStage($a, 'costing', $u('manager'));
+            $a->update(['next_action' => 'Σύσκεψη ομάδας για κόστος υλικών', 'next_action_due' => $day(4)]);
+            $requests->submit($process, $base + ['product' => 'Μείγμα ξηρών καρπών με cranberry', 'description' => 'Σακουλάκι 40 g για HORECA.',
+                'sample_date' => $day(30), 'priority' => 'Κανονική'], [], $u('sales'));
+        }
+
+        $this->info('Sample projects created: GRA, ERP, BRC, plus two requests.');
 
         return self::SUCCESS;
     }

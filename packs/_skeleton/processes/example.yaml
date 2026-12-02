@@ -1,0 +1,26 @@
+# Optional. A request process: a form anyone can submit, then a coordinator builds a team of
+# departments, each gets its default tasks and sees only the fields marked for it.
+# Full reference: docs/PACK_GUIDE.md → Processes.
+key: purchase-request              # short id: lowercase, digits, - or _
+name: { el: "Αίτημα αγοράς", en: "Purchase request" }
+numbering: "PUR-{YYYY}-{###}"      # {YYYY} year, {###} sequence (per year)
+title_field: item                  # the field that becomes the request title
+# coordinators: [jane.doe@example.com]   # optional starting coordinators (Admin → Processes manages them)
+
+departments:                        # keys from departments.yaml
+  - key: finance
+    default: true                   # pre-ticked when the coordinator builds the team
+    tasks: ["Check the budget", "Approve the supplier"]
+
+stages:
+  - { key: request, name: { el: "Αίτημα", en: "Request" } }
+  - { key: approval, name: { el: "Έγκριση", en: "Approval" }, owners: [finance] }
+  - { key: ordered, name: { el: "Παραγγελία", en: "Ordered" } }
+
+steps:
+  - name: { el: "Αίτημα", en: "Request" }
+    fields:
+      - { key: item, label: { el: "Τι χρειάζεστε;", en: "What do you need?" }, required: true }
+      - { key: amount, type: number, label: { el: "Ποσό (€)", en: "Amount (€)" }, required: true, departments: [finance] }
+      - { key: urgent, type: choice, label: { el: "Επείγον;", en: "Urgent?" }, options: ["Ναι", "Όχι"] }
+      - { key: reason, type: textarea, label: { el: "Γιατί;", en: "Why?" }, when: { field: urgent, in: ["Ναι"] } }

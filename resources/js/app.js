@@ -2,6 +2,7 @@ import Alpine from 'alpinejs';
 import collapse from '@alpinejs/collapse';
 import board from './board';
 import gantt from './gantt';
+import requestForm from './request-form';
 
 Alpine.plugin(collapse);
 
@@ -61,6 +62,7 @@ Alpine.data('themeToggle', (url, signedIn) => ({
 
 Alpine.data('board', board);
 Alpine.data('gantt', gantt);
+Alpine.data('requestForm', requestForm);
 
 window.Alpine = Alpine;
 Alpine.start();

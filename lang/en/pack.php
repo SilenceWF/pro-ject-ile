@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'installed' => 'Pack installed: :departments departments, :people_created new people, :people_updated updated.',
+    'installed' => 'Pack installed: :departments departments, :processes processes, :people_created new people, :people_updated updated.',
     'errors' => [
         'bad_zip' => 'The file is not a valid .zip.',
         'not_found' => 'Folder :path was not found.',

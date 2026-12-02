@@ -41,10 +41,10 @@ class TaskController extends Controller
     public function show(Request $request, Task $task)
     {
         $project = $task->project->load('members');
-        abort_unless($project->roleFor($request->user()), 403);
+        abort_unless($task->visibleTo($request->user()), 403);
 
         $task->load(['status', 'assignee', 'department', 'creator', 'parent', 'dependencies.status',
-            'subtasks.status', 'subtasks.assignee', 'checklist', 'comments.user', 'attachments.user']);
+            'subtasks' => fn ($q) => $q->visibleIn($project, $request->user()), 'subtasks.status', 'subtasks.assignee', 'checklist', 'comments.user', 'attachments.user']);
 
         return view('tasks.show', [
             'task' => $task,
@@ -55,7 +55,7 @@ class TaskController extends Controller
             'people' => $project->people(),
             'departments' => $project->memberDepartments(),
             'activities' => $task->activities()->with('user')->limit(40)->get(),
-            'candidates' => $project->tasks()->whereKeyNot($task->id)->whereNotIn('id', $task->dependencies->pluck('id'))->orderBy('number')->get(['id', 'number', 'title']),
+            'candidates' => $project->tasks()->visibleIn($project, $request->user())->whereKeyNot($task->id)->whereNotIn('id', $task->dependencies->pluck('id'))->orderBy('number')->get(['id', 'number', 'title']),
         ]);
     }
 
@@ -171,7 +171,7 @@ class TaskController extends Controller
     public function comment(Request $request, Task $task)
     {
         $project = $task->project->load('members');
-        abort_unless($project->roleFor($request->user()) && ! $request->user()->hasRole('auditor') && ! $project->isArchived(), 403);
+        abort_unless($task->visibleTo($request->user()) && ! $request->user()->hasRole('auditor') && ! $project->isArchived(), 403);
 
         return $this->storeComment($request, $task, $project, $task);
     }
@@ -248,7 +248,8 @@ class TaskController extends Controller
     public function download(Request $request, Attachment $attachment)
     {
         $project = $attachment->project->load('members');
-        abort_unless($project->roleFor($request->user()), 403);
+        $on = $attachment->attachable;
+        abort_unless($on instanceof Task ? $on->visibleTo($request->user()) : $project->roleFor($request->user()), 403);
         abort_unless(Storage::disk('local')->exists($attachment->path), 404);
 
         $inline = $request->boolean('inline') && ($attachment->isImage() || $attachment->mime === 'application/pdf');

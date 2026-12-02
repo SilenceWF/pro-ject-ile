@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Exports\Table;
 use App\Models\Project;
 use App\Models\Task;
+use App\Models\User;
 use App\Services\Audit;
 use App\Support\SystemCheck;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -16,12 +17,12 @@ class ExportController extends Controller
     public function projectExcel(Request $request, Project $project, SystemCheck $system)
     {
         $project->load('members');
-        abort_unless($project->roleFor($request->user()), 403);
+        abort_unless(in_array($project->roleFor($request->user()), ['lead', 'editor', 'viewer'], true), 403);
         if ($missing = array_merge($system->missingFor('zip'), $system->missingFor('excel'))) {
             return back()->withErrors(['export' => __('admin.system.missing', ['ext' => implode(', ', $missing)])]);
         }
 
-        $tasks = $this->tasks($project);
+        $tasks = $this->tasks($project, $request->user());
         $f = fn (string $k) => __('ui.task.fields.'.$k);
         $rows = $tasks->map(fn (Task $t) => [
             $project->key.'-'.$t->number,
@@ -52,15 +53,15 @@ class ExportController extends Controller
     public function projectPdf(Request $request, Project $project)
     {
         $project->load(['members', 'owner']);
-        abort_unless($project->roleFor($request->user()), 403);
+        abort_unless(in_array($project->roleFor($request->user()), ['lead', 'editor', 'viewer'], true), 403);
         Audit::log('export.project_pdf', $project);
 
         return Pdf::loadView('pdf.project', [
             'project' => $project,
-            'tasks' => $this->tasks($project),
+            'tasks' => $this->tasks($project, $request->user()),
             'team' => $this->team($project),
             'progress' => $project->progress(),
-            'activities' => $project->activities()->with(['user'])->limit(60)->get(),
+            'activities' => $project->restrictsTasksFor($request->user()) ? collect() : $project->activities()->with(['user'])->limit(60)->get(),
             'logo' => BrandController::logoDataUri(),
         ])->setPaper('a4')->download($project->key.'-'.now()->format('Ymd').'.pdf');
     }
@@ -92,9 +93,9 @@ class ExportController extends Controller
             ->download('overview-'.now()->format('Ymd').'.xlsx');
     }
 
-    private function tasks(Project $project)
+    private function tasks(Project $project, User $user)
     {
-        return $project->tasks()->with(['status', 'assignee', 'department', 'parent:id,number', 'dependencies:id,number'])
+        return $project->tasks()->visibleIn($project, $user)->with(['status', 'assignee', 'department', 'parent:id,number', 'dependencies:id,number'])
             ->orderByRaw('coalesce(parent_id, id)')->orderByRaw('parent_id is not null')->orderBy('number')->get();
     }
 

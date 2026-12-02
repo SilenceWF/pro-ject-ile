@@ -3,6 +3,9 @@
 namespace App\Packs;
 
 use App\Models\Department;
+use App\Models\Process;
+use App\Models\User;
+use App\Processes\Schema;
 use App\Services\Audit;
 use App\Services\Roster;
 use App\Support\Settings;
@@ -78,7 +81,13 @@ class PackLoader
             'manifest' => $this->yaml($dir, 'pack.yaml') ?? [],
             'departments' => $this->yaml($dir, 'departments.yaml', optional: true) ?? [],
             'people' => is_file($dir.'/people.csv') ? $this->roster->read($dir.'/people.csv', 'csv') : [],
+            'processes' => [],
         ];
+        $files = glob($dir.'/processes/*.{yaml,yml}', GLOB_BRACE) ?: [];
+        sort($files, SORT_NATURAL);
+        foreach ($files as $file) {
+            $pack['processes']['processes/'.basename($file)] = $this->yaml($dir, 'processes/'.basename($file)) ?? [];
+        }
 
         $this->validate($pack);
 
@@ -110,10 +119,20 @@ class PackLoader
 
             [$created, $updated] = $this->roster->apply($pack['people']);
 
+            foreach ($pack['processes'] as $definition) {
+                $process = Process::firstOrCreate(['key' => $definition['key']], ['name' => $definition['name']]);
+                $process->publish($definition, 'pack');
+                // Coordinators named in the pack are only a starting point; Admin → Processes manages them.
+                if ($definition['coordinators'] && ! $process->coordinators()->exists()) {
+                    $process->coordinators()->sync(User::whereIn('email', $definition['coordinators'])->pluck('id'));
+                }
+            }
+
             return [
                 'departments' => count($pack['departments']),
                 'people_created' => $created,
                 'people_updated' => $updated,
+                'processes' => count($pack['processes']),
             ];
         });
 
@@ -172,7 +191,7 @@ class PackLoader
         ];
     }
 
-    private function validate(array $pack): void
+    private function validate(array &$pack): void
     {
         $m = $pack['manifest'];
         foreach (['slug', 'company.name', 'locales'] as $key) {
@@ -226,6 +245,18 @@ class PackLoader
         }
 
         array_push($this->errors, ...$this->roster->validate($pack['people'], 'people.csv', $keys));
+
+        $known = array_values(array_unique(array_merge($keys, Department::query()->pluck('key')->all())));
+        $processKeys = [];
+        foreach ($pack['processes'] as $file => $raw) {
+            [$definition, $errors] = app(Schema::class)->normalise($raw, $known, $file);
+            array_push($this->errors, ...$errors);
+            if (in_array($definition['key'], $processKeys, true)) {
+                $this->errors[] = "$file: another process already uses the key '{$definition['key']}'.";
+            }
+            $processKeys[] = $definition['key'];
+            $pack['processes'][$file] = $definition;
+        }
     }
 
     private function yaml(string $dir, string $file, bool $optional = false): ?array

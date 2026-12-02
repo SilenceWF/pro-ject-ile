@@ -11,6 +11,9 @@
             ['home', __('ui.nav.my_work'), 'home', 'home'],
             ['projects.index', __('ui.nav.projects'), 'projects.*|tasks.*', 'folder-kanban'],
         ];
+        if (\App\Models\Process::active()->exists()) {
+            array_splice($tabs, 1, 0, [['requests.index', __('ui.nav.requests'), 'requests.*', 'inbox']]);
+        }
         if ($me->seesEverything()) {
             $tabs[] = ['admin.dashboard', __('ui.nav.admin'), 'admin.*', 'settings'];
         }

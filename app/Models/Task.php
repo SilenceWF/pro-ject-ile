@@ -117,6 +117,33 @@ class Task extends Model
             ->orWhere(fn (Builder $q) => $q->whereNull('assignee_id')->whereIn('department_id', $departments ?: [0])));
     }
 
+    /** Tasks of a project the user may see (in requests, departments see only their own). */
+    public function scopeVisibleIn(Builder $q, Project $project, User $user): Builder
+    {
+        if (! $project->restrictsTasksFor($user)) {
+            return $q;
+        }
+        $departments = $user->departmentIds();
+
+        return $q->where(fn (Builder $q) => $q->where('assignee_id', $user->id)
+            ->orWhere('created_by', $user->id)
+            ->orWhereIn('department_id', $departments ?: [0]));
+    }
+
+    public function visibleTo(User $user): bool
+    {
+        $project = $this->project;
+        if (! $project->roleFor($user)) {
+            return false;
+        }
+        if (! $project->restrictsTasksFor($user)) {
+            return true;
+        }
+
+        return $this->assignee_id === $user->id || $this->created_by === $user->id
+            || ($this->department_id && in_array($this->department_id, $user->departmentIds(), true));
+    }
+
     public function isAssignedTo(User $user): bool
     {
         return $this->assignee_id === $user->id
@@ -130,6 +157,10 @@ class Task extends Model
             return false;
         }
 
-        return $this->project->canEdit($user) || ($this->project->roleFor($user) && $this->isAssignedTo($user));
+        if ($this->project->isRequest() && in_array($this->project->request_status, ['rejected', 'done'], true)) {
+            return false;
+        }
+
+        return ($this->project->canEdit($user) && $this->visibleTo($user)) || ($this->project->roleFor($user) && $this->isAssignedTo($user));
     }
 }

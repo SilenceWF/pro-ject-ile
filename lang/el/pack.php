@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'installed' => 'Το πακέτο εγκαταστάθηκε: :departments τμήματα, :people_created νέα άτομα, :people_updated ενημερώθηκαν.',
+    'installed' => 'Το πακέτο εγκαταστάθηκε: :departments τμήματα, :processes διαδικασίες, :people_created νέα άτομα, :people_updated ενημερώθηκαν.',
     'errors' => [
         'bad_zip' => 'Το αρχείο δεν είναι έγκυρο .zip.',
         'not_found' => 'Δεν βρέθηκε ο φάκελος :path.',

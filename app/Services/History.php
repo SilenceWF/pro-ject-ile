@@ -18,6 +18,7 @@ class History
         'project.created', 'project.updated', 'project.archived', 'project.restored', 'project.deleted',
         'member.added', 'member.changed', 'member.removed',
         'task.deleted', 'attachment.added', 'attachment.deleted', 'status.changed_set',
+        'request.submitted', 'request.team', 'request.stage', 'request.decision', 'request.status', 'request.info', 'request.reply',
     ];
 
     public static function record(Project $project, string $action, array $data = [], ?Task $task = null, ?User $actor = null): Activity

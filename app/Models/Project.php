@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Processes\Definition;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Support\Facades\DB;
 
 class Project extends Model
 {
@@ -24,7 +26,13 @@ class Project extends Model
 
     protected $guarded = ['id'];
 
+    /** @var array<int, bool> */
+    private array $coordinatorCache = [];
+
+    public const REQUEST_STATUSES = ['new', 'active', 'info', 'rejected', 'done'];
+
     protected $casts = [
+        'request_data' => 'array',
         'start_date' => 'date',
         'due_date' => 'date',
         'next_action_due' => 'date',
@@ -43,6 +51,48 @@ class Project extends Model
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'owner_id');
+    }
+
+    public function processVersion(): BelongsTo
+    {
+        return $this->belongsTo(ProcessVersion::class);
+    }
+
+    public function requester(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'requester_id');
+    }
+
+    public function stageLog(): HasMany
+    {
+        return $this->hasMany(ProjectStage::class)->orderBy('entered_at')->orderBy('id');
+    }
+
+    /** A request made through a process (as opposed to a free project). */
+    public function isRequest(): bool
+    {
+        return $this->process_version_id !== null;
+    }
+
+    public function definition(): ?Definition
+    {
+        return $this->processVersion?->definition();
+    }
+
+    public function process(): ?Process
+    {
+        return $this->processVersion?->process;
+    }
+
+    /** Coordinators of the process this request belongs to. */
+    public function isCoordinatedBy(User $user): bool
+    {
+        if (! $this->isRequest()) {
+            return false;
+        }
+
+        return $this->coordinatorCache[$user->id] ??= DB::table('process_coordinators')
+            ->where('process_id', $this->processVersion->process_id)->where('user_id', $user->id)->exists();
     }
 
     public function members(): HasMany
@@ -93,9 +143,14 @@ class Project extends Model
         }
         $departments = $user->departmentIds();
 
-        return $q->where(function (Builder $q) use ($user, $departments) {
+        $coordinated = DB::table('process_versions')->join('process_coordinators', 'process_coordinators.process_id', '=', 'process_versions.process_id')
+            ->where('process_coordinators.user_id', $user->id)->pluck('process_versions.id')->all();
+
+        return $q->where(function (Builder $q) use ($user, $departments, $coordinated) {
             $q->where('visibility', 'public')
                 ->orWhere('owner_id', $user->id)
+                ->orWhere('requester_id', $user->id)
+                ->orWhereIn('process_version_id', $coordinated ?: [0])
                 ->orWhereHas('members', fn (Builder $m) => $m->where(fn (Builder $m) => $m
                     ->where(fn (Builder $m) => $m->where('member_type', 'user')->where('member_id', $user->id))
                     ->orWhere(fn (Builder $m) => $m->where('member_type', 'department')->whereIn('member_id', $departments ?: [0]))));
@@ -108,7 +163,7 @@ class Project extends Model
      */
     public function roleFor(User $user): ?string
     {
-        if ($user->isAdmin() || $this->owner_id === $user->id) {
+        if ($user->isAdmin() || $this->owner_id === $user->id || $this->isCoordinatedBy($user)) {
             return 'lead';
         }
         $departments = $user->departmentIds();
@@ -123,7 +178,35 @@ class Project extends Model
             }
         }
 
-        return $user->hasRole('auditor') || $this->visibility === 'public' ? 'viewer' : null;
+        if ($user->hasRole('auditor') || $this->visibility === 'public') {
+            return 'viewer';
+        }
+
+        // The person who made a request follows it, without seeing the team's internal work.
+        return $this->requester_id === $user->id ? 'requester' : null;
+    }
+
+    /**
+     * In a request, departments see only their own tasks (and the fields meant for them); leads,
+     * coordinators, admins and auditors see everything.
+     */
+    public function restrictsTasksFor(User $user): bool
+    {
+        return $this->isRequest() && ! $user->seesEverything() && $this->roleFor($user) !== 'lead';
+    }
+
+    /** Department keys of this request's team that the user belongs to. */
+    public function teamDepartmentKeysFor(User $user): array
+    {
+        $ids = array_intersect($this->members->where('member_type', 'department')->pluck('member_id')->all(), $user->departmentIds());
+
+        return Department::whereIn('id', $ids ?: [0])->pluck('key')->all();
+    }
+
+    /** May the user see every answer of the request form? */
+    public function seesAllRequestData(User $user): bool
+    {
+        return $user->seesEverything() || $this->roleFor($user) === 'lead' || $this->requester_id === $user->id;
     }
 
     public function canEdit(User $user): bool
@@ -165,9 +248,9 @@ class Project extends Model
         });
     }
 
-    public function progress(): array
+    public function progress(?User $user = null): array
     {
-        $tasks = $this->tasks()->with('status')->whereNull('parent_id')->get();
+        $tasks = $this->tasks()->with('status')->whereNull('parent_id')->when($user, fn ($q) => $q->visibleIn($this, $user))->get();
         $done = $tasks->filter(fn (Task $t) => $t->isDone())->count();
 
         return ['done' => $done, 'total' => $tasks->count(), 'percent' => $tasks->count() ? (int) round($done * 100 / $tasks->count()) : 0];

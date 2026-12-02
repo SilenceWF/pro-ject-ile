@@ -1,0 +1,111 @@
+# A fictional "new product request" process for the Helios Foods demo.
+# Sales submits the form; a coordinator builds the team; each department gets its default tasks
+# and sees only the fields marked for it. See docs/PACK_GUIDE.md → Processes.
+key: product-request
+name: { el: "Αίτημα νέου προϊόντος", en: "New product request" }
+description:
+  el: "Νέο προϊόν ή αλλαγή υπάρχοντος, από τις πωλήσεις προς την ομάδα ανάπτυξης."
+  en: "A new product or a change to an existing one, from sales to the development team."
+numbering: "PR-{YYYY}-{###}"
+title_field: product
+color: "#0F766E"
+due_days: 7
+attachments: true
+coordinators: [manager@helios-foods.example]
+
+departments:
+  - key: rnd
+    default: true
+    tasks:
+      - { el: "Αξιολόγηση αιτήματος & εφικτότητα", en: "Assess the request and feasibility" }
+      - { el: "Ανάπτυξη δείγματος", en: "Develop a sample" }
+  - key: production
+    default: true
+    tasks:
+      - { el: "Παραγωγική εφικτότητα", en: "Production feasibility" }
+  - key: procurement
+    tasks:
+      - { el: "Προσφορές υλικών συσκευασίας", en: "Packaging material quotes" }
+  - key: quality
+    tasks:
+      - { el: "Έλεγχος ισχυρισμών & αλλεργιογόνων", en: "Check claims and allergens" }
+  - key: logistics
+    tasks:
+      - { el: "Παλετοποίηση & αποστολή", en: "Palletising and shipping" }
+
+stages:
+  - { key: request, name: { el: "Αίτημα", en: "Request" }, owners: [sales] }
+  - { key: review, name: { el: "Αξιολόγηση", en: "Review" }, owners: [coordinator, rnd] }
+  - { key: costing, name: { el: "Κοστολόγηση", en: "Costing" }, owners: [procurement] }
+  - { key: decision, name: { el: "Απόφαση", en: "Decision" }, owners: [coordinator] }
+  - { key: sample, name: { el: "Δείγμα", en: "Sample" }, owners: [rnd] }
+  - { key: launch, name: { el: "Παραγωγή", en: "Production" }, owners: [production] }
+
+decisions: [accepted, accepted_with_changes, rejected]
+
+record:
+  title: { el: "Αρχείο σχεδιασμού προϊόντος", en: "Product design record" }
+  signatures:
+    - { el: "Υπεύθυνος ομάδας σχεδιασμού", en: "Design team lead" }
+    - { el: "Γενικός Διευθυντής", en: "General Manager" }
+
+steps:
+  - name: { el: "Βασικά", en: "Basics" }
+    fields:
+      - key: product
+        label: { el: "Ποιο είναι το προϊόν;", en: "What is the product?" }
+        hint: { el: "π.χ. Μπάρα δημητριακών με μέλι", en: "e.g. Honey cereal bar" }
+        required: true
+      - key: kind
+        type: choice
+        label: { el: "Νέο ή υπάρχον;", en: "New or existing?" }
+        options: [Νέο, Υπάρχον]
+        required: true
+      - key: code
+        label: { el: "Κωδικός υπάρχοντος προϊόντος", en: "Existing product code" }
+        when: { field: kind, in: [Υπάρχον] }
+        departments: [rnd, production]
+      - key: customer
+        label: { el: "Πελάτης", en: "Customer" }
+        half: true
+      - key: market
+        label: { el: "Αγορά / χώρα", en: "Market / country" }
+        half: true
+        departments: [rnd, logistics, quality]
+  - name: { el: "Προϊόν", en: "Product" }
+    fields:
+      - key: description
+        type: textarea
+        label: { el: "Τι θέλει ο πελάτης;", en: "What does the customer want?" }
+        required: true
+        departments: [rnd, production, quality]
+      - key: claims
+        type: multi
+        label: { el: "Ισχυρισμοί", en: "Claims" }
+        options: [Vegan, Gluten Free, No Added Sugar, High Protein, Organic]
+        departments: [rnd, quality]
+      - key: target_price
+        label: { el: "Στόχος τιμής", en: "Target price" }
+        hint: { el: "€/kg ή €/τεμ.", en: "€/kg or €/unit" }
+        departments: [rnd, procurement]
+  - name: { el: "Ποσότητες & χρόνοι", en: "Quantities & dates" }
+    fields:
+      - key: annual_volume
+        label: { el: "Ετήσια ποσότητα", en: "Annual volume" }
+        required: true
+        half: true
+        departments: [production, procurement, logistics]
+      - key: sample_date
+        type: date
+        label: { el: "Πότε θέλει δείγματα;", en: "Samples needed by" }
+        required: true
+        half: true
+        departments: [rnd, production]
+      - key: priority
+        type: choice
+        label: { el: "Προτεραιότητα", en: "Priority" }
+        options: [Κανονική, Υψηλή, Επείγον]
+      - key: notes
+        type: textarea
+        label: { el: "Σημειώσεις για τον συντονιστή", en: "Notes for the coordinator" }
+        departments: []

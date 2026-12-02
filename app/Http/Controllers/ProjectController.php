@@ -7,6 +7,7 @@ use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
+use App\Processes\RequestView;
 use App\Services\History;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -16,7 +17,7 @@ use Illuminate\Validation\Rule;
 
 class ProjectController extends Controller
 {
-    public const VIEWS = ['list', 'board', 'gantt', 'calendar', 'activity'];
+    public const VIEWS = ['request', 'list', 'board', 'gantt', 'calendar', 'activity'];
 
     public function index(Request $request)
     {
@@ -82,7 +83,11 @@ class ProjectController extends Controller
         $project->load('members');
         abort_unless($role = $project->roleFor($user), 403);
 
-        $view = in_array($request->query('view'), self::VIEWS, true) ? $request->query('view') : 'list';
+        $views = $project->isRequest() ? self::VIEWS : array_values(array_diff(self::VIEWS, ['request']));
+        if ($role === 'requester') {
+            $views = ['request']; // the requester follows the request, not the team's internal work
+        }
+        $view = in_array($request->query('view'), $views, true) ? $request->query('view') : $views[0];
         $statuses = $project->statuses;
         $filters = [
             'q' => trim((string) $request->query('q')),
@@ -92,7 +97,7 @@ class ProjectController extends Controller
             'show_done' => $request->boolean('done'),
         ];
 
-        $tasks = $project->tasks()
+        $tasks = $project->tasks()->visibleIn($project, $user)
             ->with(['status', 'assignee', 'department', 'dependencies:id,number'])
             ->withCount(['subtasks', 'comments', 'attachments'])
             ->withCount(['checklist', 'checklist as checklist_done_count' => fn ($c) => $c->where('is_done', true)])
@@ -108,14 +113,18 @@ class ProjectController extends Controller
             'project' => $project, 'role' => $role, 'view' => $view, 'statuses' => $statuses, 'filters' => $filters,
             'canEdit' => $project->canEdit($user), 'canManage' => $project->canManage($user),
             'people' => $project->people(), 'departments' => $project->memberDepartments(),
-            'progress' => $project->progress(),
+            'progress' => $project->progress($user),
+            'views' => $views,
         ];
 
         return view('projects.show', $data + match ($view) {
             'board' => ['tasks' => $tasks->whereNull('parent_id')],
             'gantt' => ['ganttTasks' => $this->ganttData($tasks)],
             'calendar' => $this->calendarData($request, $tasks),
-            'activity' => ['activities' => $project->activities()->with(['user', 'task'])->paginate(50)->withQueryString()],
+            'activity' => ['activities' => $project->activities()->with(['user', 'task'])
+                ->when($project->restrictsTasksFor($user), fn ($a) => $a->where(fn ($a) => $a->whereNull('task_id')->orWhereIn('task_id', $tasks->pluck('id')->all() ?: [0])))
+                ->paginate(50)->withQueryString()],
+            'request' => ['request' => $this->requestData($project, $user, $tasks)],
             default => ['tasks' => $tasks, 'tree' => $this->tree($tasks, $filters['show_done'])],
         });
     }
@@ -146,7 +155,7 @@ class ProjectController extends Controller
     public function nextAction(Request $request, Project $project)
     {
         $project->load('members');
-        abort_unless($project->canEdit($request->user()), 403);
+        abort_unless($project->isRequest() ? $project->canManage($request->user()) : $project->canEdit($request->user()), 403);
         $data = $request->validate(['next_action' => 'nullable|string|max:255', 'next_action_due' => 'nullable|date']);
         $project->update($data);
         History::record($project, 'project.next_action', ['text' => $data['next_action'] ?: '—', 'due' => local_date($data['next_action_due'] ?? null)]);
@@ -212,6 +221,21 @@ class ProjectController extends Controller
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────
+
+    private function requestData(Project $project, User $user, $tasks): array
+    {
+        $def = $project->definition();
+        $project->load(['requester', 'stageLog.user']);
+
+        return [
+            'def' => $def,
+            'sections' => RequestView::sections($project, $user),
+            'myTasks' => $tasks->filter(fn (Task $t) => $t->assignee_id === $user->id && ! $t->isDone())->values(),
+            'teamKeys' => Department::whereIn('id', $project->members->where('member_type', 'department')->pluck('member_id'))->pluck('key')->all(),
+            'deptPeople' => RequestController::departmentPeople($def->departmentKeys()),
+            'departmentsByKey' => Department::whereIn('key', $def->departmentKeys())->get()->keyBy('key'),
+        ];
+    }
 
     private function formData(): array
     {
