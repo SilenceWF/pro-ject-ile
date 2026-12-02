@@ -90,6 +90,7 @@ return [
         ],
         'missing' => 'The server is missing the PHP extension: :ext. Ask the server administrator to enable it and restart the web server. See Settings → System check.',
     ],
+    'export' => ['people' => 'People'],
     'import' => [
         'title' => 'Import from Excel', 'file' => 'File',
         'lead' => 'Add or update many users at once from Excel (.xlsx) or CSV. People are matched by email; departments are added, never removed. The file is checked first and you see what will change.',

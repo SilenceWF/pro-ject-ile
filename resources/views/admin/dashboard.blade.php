@@ -2,7 +2,10 @@
 
 @section('content')
 @include('admin._nav')
-<h1 class="text-3xl sm:text-4xl">{{ __('admin.dashboard.title') }}</h1>
+<div class="flex flex-wrap items-end justify-between gap-3">
+    <h1 class="text-3xl sm:text-4xl">{{ __('admin.dashboard.title') }}</h1>
+    <a href="{{ route('admin.export.overview') }}" class="btn btn-sm">{!! icon_svg('file-spreadsheet', 'size-4') !!}{{ __('ui.export.excel') }}</a>
+</div>
 <p class="mt-2 text-muted">{{ __('admin.dashboard.lead') }}</p>
 @if (auth()->user()->isAdmin() && ($pending = \App\Models\EntraCandidate::pending()->count()))
     <a href="{{ route('admin.entra.pending') }}" class="mt-4 inline-flex items-center gap-2 rounded-xl bg-brand-soft px-4 py-2 font-bold">{!! icon_svg('user-plus', 'size-5') !!}{{ trans_choice('admin.entra.badge', $pending, ['count' => $pending]) }}</a>

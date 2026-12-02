@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BrandController;
+use App\Http\Controllers\ExportController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProjectController;
@@ -52,6 +53,8 @@ Route::middleware('auth')->group(function () {
     Route::put('/projects/{project:key}/statuses/{status}', [StatusController::class, 'update'])->name('projects.statuses.update');
     Route::post('/projects/{project:key}/statuses/{status}/move', [StatusController::class, 'reorder'])->name('projects.statuses.move');
     Route::delete('/projects/{project:key}/statuses/{status}', [StatusController::class, 'destroy'])->name('projects.statuses.destroy');
+    Route::get('/projects/{project:key}/export.xlsx', [ExportController::class, 'projectExcel'])->name('projects.export.excel');
+    Route::get('/projects/{project:key}/export.pdf', [ExportController::class, 'projectPdf'])->name('projects.export.pdf');
     Route::post('/projects/{project:key}/comments', [TaskController::class, 'commentProject'])->name('projects.comments.store');
     Route::post('/projects/{project:key}/attachments', [TaskController::class, 'attachProject'])->name('projects.attachments.store');
 
@@ -76,6 +79,7 @@ Route::middleware('auth')->group(function () {
     Route::prefix('admin')->name('admin.')->middleware('role:admin,auditor')->group(function () {
         Route::get('/', [Admin\DashboardController::class, 'index'])->name('dashboard');
         Route::get('/audit', [Admin\AuditController::class, 'index'])->name('audit');
+        Route::get('/overview.xlsx', [ExportController::class, 'overview'])->name('export.overview');
 
         Route::middleware('role:admin')->group(function () {
             Route::get('/users', [Admin\UserController::class, 'index'])->name('users.index');

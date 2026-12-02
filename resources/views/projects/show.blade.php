@@ -24,6 +24,13 @@
             </div>
         </div>
         <div class="flex flex-wrap gap-2">
+            <div class="relative" x-data="{ open: false }" @click.outside="open = false">
+                <button type="button" class="btn" @click="open = !open" :aria-expanded="open" title="{{ __('ui.export.title') }}">{!! icon_svg('download', 'size-4') !!}<span class="sr-only">{{ __('ui.export.title') }}</span></button>
+                <div x-show="open" x-cloak class="absolute end-0 z-30 mt-2 w-56 rounded-xl border border-line bg-surface p-1.5 shadow-xl">
+                    <a href="{{ route('projects.export.excel', $project) }}" class="flex items-center gap-2 rounded-lg px-3 py-2 font-semibold hover:bg-soft">{!! icon_svg('file-spreadsheet', 'size-4') !!}{{ __('ui.export.excel') }}</a>
+                    <a href="{{ route('projects.export.pdf', $project) }}" class="flex items-center gap-2 rounded-lg px-3 py-2 font-semibold hover:bg-soft">{!! icon_svg('file-text', 'size-4') !!}{{ __('ui.export.pdf') }}</a>
+                </div>
+            </div>
             <button type="button" class="btn" @click="panel = true">{!! icon_svg('users-round', 'size-4') !!}{{ __('ui.project.team_files') }}</button>
             @if ($canManage)
                 <a href="{{ route('projects.edit', $project) }}" class="btn">{!! icon_svg('pencil', 'size-4') !!}<span class="sr-only sm:not-sr-only">{{ __('ui.edit') }}</span></a>

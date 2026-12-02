@@ -13,6 +13,11 @@ class DashboardController extends Controller
 {
     public function index()
     {
+        return view('admin.dashboard', $this->data());
+    }
+
+    public function data(): array
+    {
         $projects = Project::query()->active()->whereIn('status', ['planned', 'active', 'on_hold'])
             ->with(['owner'])
             ->withCount([
@@ -31,7 +36,7 @@ class DashboardController extends Controller
             return $d;
         });
 
-        return view('admin.dashboard', [
+        return [
             'projects' => $projects,
             'departments' => $departments,
             'kpis' => [
@@ -40,6 +45,6 @@ class DashboardController extends Controller
                 'overdue' => Task::overdue()->whereHas('project', fn ($p) => $p->active())->count(),
                 'people' => User::where('is_active', true)->count(),
             ],
-        ]);
+        ];
     }
 }

@@ -158,6 +158,11 @@ return [
         'task_blocked' => ':actor marked task :code ":title" (:project) as blocked.',
         'mentioned' => ':actor mentioned you in a comment: :title',
     ],
+    'export' => [
+        'title' => 'Export', 'excel' => 'Excel', 'pdf' => 'PDF project card', 'code' => 'Code', 'completed' => 'Completed',
+        'project_card' => 'Project card', 'progress' => 'Progress', 'tasks' => 'Tasks',
+        'generated' => 'Generated :date by :name',
+    ],
     'digest' => [
         'subject' => 'Daily summary · :count items',
         'intro' => 'The projects you coordinate: what is late, what is blocked and where the next action is missing.',

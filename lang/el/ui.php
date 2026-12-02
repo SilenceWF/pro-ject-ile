@@ -158,6 +158,11 @@ return [
         'task_blocked' => 'Ο/Η :actor σημείωσε ως μπλοκαρισμένη την εργασία :code «:title» (:project).',
         'mentioned' => 'Ο/Η :actor σας ανέφερε σε σχόλιο: :title',
     ],
+    'export' => [
+        'title' => 'Εξαγωγή', 'excel' => 'Excel', 'pdf' => 'PDF καρτέλα project', 'code' => 'Κωδικός', 'completed' => 'Ολοκληρώθηκε',
+        'project_card' => 'Καρτέλα project', 'progress' => 'Πρόοδος', 'tasks' => 'Εργασίες',
+        'generated' => 'Δημιουργήθηκε :date από :name',
+    ],
     'digest' => [
         'subject' => 'Σύνοψη ημέρας · :count εκκρεμότητες',
         'intro' => 'Τα project που συντονίζετε: τι έχει καθυστερήσει, τι έχει μπλοκάρει και πού λείπει επόμενη ενέργεια.',
