@@ -108,6 +108,14 @@ Route::middleware('auth')->group(function () {
             Route::put('/users/{user}', [Admin\UserController::class, 'update'])->name('users.update');
 
             Route::get('/processes', [Admin\ProcessController::class, 'index'])->name('processes.index');
+            Route::get('/processes/create', [Admin\ProcessBuilderController::class, 'create'])->name('processes.create');
+            Route::post('/processes', [Admin\ProcessBuilderController::class, 'store'])->name('processes.store');
+            Route::get('/processes/{process}/builder', [Admin\ProcessBuilderController::class, 'edit'])->name('processes.builder');
+            Route::put('/processes/{process}/draft', [Admin\ProcessBuilderController::class, 'save'])->name('processes.draft');
+            Route::delete('/processes/{process}/draft', [Admin\ProcessBuilderController::class, 'discard'])->name('processes.discard');
+            Route::post('/processes/{process}/preview', [Admin\ProcessBuilderController::class, 'preview'])->name('processes.preview');
+            Route::post('/processes/{process}/publish', [Admin\ProcessBuilderController::class, 'publish'])->name('processes.publish');
+            Route::delete('/processes/{process}', [Admin\ProcessBuilderController::class, 'destroy'])->name('processes.destroy');
             Route::get('/processes/{process}', [Admin\ProcessController::class, 'show'])->name('processes.show');
             Route::post('/processes/{process}/coordinators', [Admin\ProcessController::class, 'coordinators'])->name('processes.coordinators');
             Route::post('/processes/{process}/toggle', [Admin\ProcessController::class, 'toggle'])->name('processes.toggle');

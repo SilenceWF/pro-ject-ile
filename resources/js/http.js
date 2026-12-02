@@ -15,7 +15,9 @@ export async function send(url, method, body) {
         } catch (e) {
             /* not JSON */
         }
-        throw new Error(message || `HTTP ${res.status}`);
+        const error = new Error(message || `HTTP ${res.status}`);
+        error.status = res.status;
+        throw error;
     }
     return res.json().catch(() => ({}));
 }

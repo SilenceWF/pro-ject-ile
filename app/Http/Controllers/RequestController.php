@@ -61,6 +61,7 @@ class RequestController extends Controller
     public function coordination(Request $request, Process $process)
     {
         $user = $request->user();
+        abort_unless($process->isPublished(), 404);
         abort_unless($user->seesEverything() || $process->isCoordinator($user), 403);
         $def = $process->definition();
         $requests = $process->projects()->with(['requester', 'processVersion', 'members'])->latest()->get();
@@ -194,6 +195,7 @@ class RequestController extends Controller
     public function excel(Request $request, Process $process)
     {
         $user = $request->user();
+        abort_unless($process->isPublished(), 404);
         abort_unless($user->seesEverything() || $process->isCoordinator($user), 403);
         $def = $process->definition();
         $fields = $def->fields();

@@ -3,6 +3,7 @@ import collapse from '@alpinejs/collapse';
 import board from './board';
 import gantt from './gantt';
 import requestForm from './request-form';
+import processBuilder, { slug } from './process-builder';
 
 Alpine.plugin(collapse);
 
@@ -63,6 +64,8 @@ Alpine.data('themeToggle', (url, signedIn) => ({
 Alpine.data('board', board);
 Alpine.data('gantt', gantt);
 Alpine.data('requestForm', requestForm);
+Alpine.data('processBuilder', processBuilder);
+window.processKeySlug = (text) => slug(text).replace(/_/g, '-');
 
 window.Alpine = Alpine;
 Alpine.start();

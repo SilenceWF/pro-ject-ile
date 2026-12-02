@@ -14,7 +14,7 @@ class Process extends Model
 {
     protected $guarded = ['id'];
 
-    protected $casts = ['name' => 'array', 'is_active' => 'boolean'];
+    protected $casts = ['name' => 'array', 'is_active' => 'boolean', 'draft' => 'array', 'draft_updated_at' => 'datetime'];
 
     public function getRouteKeyName(): string
     {
@@ -44,6 +44,33 @@ class Process extends Model
     public function definition(): Definition
     {
         return $this->currentVersion->definition();
+    }
+
+    public function isPublished(): bool
+    {
+        return $this->current_version_id !== null;
+    }
+
+    public function hasDraft(): bool
+    {
+        return $this->draft !== null;
+    }
+
+    public function draftAuthor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'draft_by');
+    }
+
+    /** What the builder edits: the draft, or else the published definition. */
+    public function draftOrCurrent(): array
+    {
+        if ($this->draft !== null) {
+            return $this->draft;
+        }
+        $d = $this->isPublished() ? $this->definition()->d : [];
+        unset($d['coordinators']);
+
+        return $d;
     }
 
     public function label(): string

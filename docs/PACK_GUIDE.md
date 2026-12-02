@@ -120,6 +120,14 @@ for missing information inside the app.
 Each department of the team sees **only its own tasks and the fields marked for it**; coordinators,
 admins and auditors see everything. This is enforced on the server (pages, files, exports, PDF).
 
+**YAML or the builder.** Admins can also build and change processes in the app, under
+**Admin → Processes** (new process, or *Builder* on an existing one), without writing YAML. Both
+produce the same definition and are checked by the same rules. The builder works on a draft that is
+saved as you type; *Publish* makes it a new version. Installing the pack again publishes a new
+version only if the YAML itself changed, and never touches a draft. Requests already running always
+keep the version they started with. *Download YAML* on the process page exports what the builder
+made, so you can keep it in your private pack.
+
 ```yaml
 key: npd                         # short id (lowercase, digits, - or _), stable forever
 name: { el: "Αιτήματα νέων προϊόντων", en: "New product requests" }
