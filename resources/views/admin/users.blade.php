@@ -4,7 +4,13 @@
 @include('admin._nav')
 <div class="flex flex-wrap items-end justify-between gap-4">
     <div><h1 class="text-3xl sm:text-4xl">{{ __('admin.users.title') }}</h1><p class="mt-2 max-w-3xl text-muted">{{ __('admin.users.lead') }}</p></div>
+    <div class="flex flex-wrap gap-2">
+    @if (\App\Models\EntraCandidate::pending()->exists())
+        <a href="{{ route('admin.entra.pending') }}" class="btn">{!! icon_svg('cloud-download', 'size-5') !!}{{ trans_choice('admin.entra.badge', $n = \App\Models\EntraCandidate::pending()->count(), ['count' => $n]) }}</a>
+    @endif
+    <a href="{{ route('admin.import') }}" class="btn">{!! icon_svg('file-spreadsheet', 'size-5') !!}{{ __('admin.import.title') }}</a>
     <a href="{{ route('admin.users.create') }}" class="btn-primary">{!! icon_svg('user-plus', 'size-5') !!}{{ __('admin.users.new') }}</a>
+    </div>
 </div>
 <form method="GET" class="mt-5 flex flex-wrap items-center gap-2" x-data @change="$el.submit()">
     <input type="search" name="q" value="{{ $q }}" class="field max-w-xs" placeholder="{{ __('admin.users.search') }}" aria-label="{{ __('admin.users.search') }}">

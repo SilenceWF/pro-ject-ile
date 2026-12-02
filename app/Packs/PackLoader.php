@@ -3,8 +3,8 @@
 namespace App\Packs;
 
 use App\Models\Department;
-use App\Models\User;
 use App\Services\Audit;
+use App\Services\Roster;
 use App\Support\Settings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -28,7 +28,7 @@ class PackLoader
 
     private array $errors = [];
 
-    public function __construct(private Settings $settings) {}
+    public function __construct(private Settings $settings, private Roster $roster) {}
 
     /** Resolve a folder or zip to a pack folder (the one containing pack.yaml). */
     public function resolve(string $path): string
@@ -77,7 +77,7 @@ class PackLoader
             'dir' => $dir,
             'manifest' => $this->yaml($dir, 'pack.yaml') ?? [],
             'departments' => $this->yaml($dir, 'departments.yaml', optional: true) ?? [],
-            'people' => is_file($dir.'/people.csv') ? $this->readPeople($dir.'/people.csv') : [],
+            'people' => is_file($dir.'/people.csv') ? $this->roster->read($dir.'/people.csv', 'csv') : [],
         ];
 
         $this->validate($pack);
@@ -108,29 +108,7 @@ class PackLoader
                 ])->id;
             }
 
-            [$created, $updated] = [0, 0];
-            foreach ($pack['people'] as $p) {
-                $user = $p['email'] ? User::where('email', $p['email'])->first() : null;
-                $user ??= new User(['email' => $p['email']]);
-                $user->exists ? $updated++ : $created++;
-                $user->fill(['name' => $p['name'], 'job_title' => $p['job_title'] ?: $user->job_title]);
-                if ($p['role']) {
-                    $user->role = $p['role'];
-                }
-                if ($p['password'] && ! $user->password) {
-                    $user->password = $p['password'];
-                }
-                $user->save();
-
-                $sync = [];
-                foreach ($p['departments'] as $key => $lead) {
-                    $id = $departmentIds[$key] ?? Department::where('key', $key)->value('id');
-                    if ($id) {
-                        $sync[$id] = ['is_lead' => $lead];
-                    }
-                }
-                $user->departments()->syncWithoutDetaching($sync);
-            }
+            [$created, $updated] = $this->roster->apply($pack['people']);
 
             return [
                 'departments' => count($pack['departments']),
@@ -247,61 +225,7 @@ class PackLoader
             }
         }
 
-        $known = array_merge($keys, Department::query()->pluck('key')->all());
-        foreach ($pack['people'] as $p) {
-            if ($p['name'] === '') {
-                $this->errors[] = "people.csv line {$p['line']}: 'name' is required.";
-            }
-            if ($p['email'] && ! filter_var($p['email'], FILTER_VALIDATE_EMAIL)) {
-                $this->errors[] = "people.csv line {$p['line']}: '{$p['email']}' is not a valid email.";
-            }
-            if (! $p['email']) {
-                $this->errors[] = "people.csv line {$p['line']}: 'email' is required (people sign in with it).";
-            }
-            if ($p['role'] && ! in_array($p['role'], User::ROLES, true)) {
-                $this->errors[] = "people.csv line {$p['line']}: unknown role '{$p['role']}' (".implode(', ', User::ROLES).').';
-            }
-            foreach (array_keys($p['departments']) as $key) {
-                if (! in_array($key, $known, true)) {
-                    $this->errors[] = "people.csv line {$p['line']}: unknown department '$key' (use a key from departments.yaml).";
-                }
-            }
-        }
-    }
-
-    /**
-     * people.csv columns: name,email,role,departments,job_title,password
-     * departments is a ';'-separated list of department keys; a trailing '*' marks the lead.
-     */
-    public function readPeople(string $path): array
-    {
-        $handle = fopen($path, 'r');
-        $header = array_map(fn ($h) => strtolower(trim((string) $h, " \t\n\r\0\x0B\u{FEFF}")), fgetcsv($handle, null, ',', '"', '') ?: []);
-        $rows = [];
-        $line = 1;
-        while (($data = fgetcsv($handle, null, ',', '"', '')) !== false) {
-            $line++;
-            if ($data === [null] || trim(implode('', $data)) === '') {
-                continue;
-            }
-            $r = array_combine($header, array_pad(array_slice($data, 0, count($header)), count($header), ''));
-            $departments = [];
-            foreach (array_filter(array_map('trim', explode(';', (string) ($r['departments'] ?? '')))) as $d) {
-                $departments[rtrim($d, '*')] = str_ends_with($d, '*');
-            }
-            $rows[] = [
-                'line' => $line,
-                'name' => trim((string) ($r['name'] ?? '')),
-                'email' => strtolower(trim((string) ($r['email'] ?? ''))) ?: null,
-                'role' => strtolower(trim((string) ($r['role'] ?? ''))) ?: null,
-                'job_title' => trim((string) ($r['job_title'] ?? '')) ?: null,
-                'password' => (string) ($r['password'] ?? '') ?: null,
-                'departments' => $departments,
-            ];
-        }
-        fclose($handle);
-
-        return $rows;
+        array_push($this->errors, ...$this->roster->validate($pack['people'], 'people.csv', $keys));
     }
 
     private function yaml(string $dir, string $file, bool $optional = false): ?array

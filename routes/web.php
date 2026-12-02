@@ -79,6 +79,10 @@ Route::middleware('auth')->group(function () {
 
         Route::middleware('role:admin')->group(function () {
             Route::get('/users', [Admin\UserController::class, 'index'])->name('users.index');
+            Route::get('/users/import', [Admin\ImportController::class, 'show'])->name('import');
+            Route::post('/users/import', [Admin\ImportController::class, 'upload'])->name('import.upload');
+            Route::post('/users/import/apply', [Admin\ImportController::class, 'apply'])->name('import.apply');
+            Route::get('/users/import/template', [Admin\ImportController::class, 'template'])->name('import.template');
             Route::get('/users/create', [Admin\UserController::class, 'create'])->name('users.create');
             Route::post('/users', [Admin\UserController::class, 'store'])->name('users.store');
             Route::get('/users/{user}/edit', [Admin\UserController::class, 'edit'])->name('users.edit');
@@ -98,6 +102,13 @@ Route::middleware('auth')->group(function () {
             Route::post('/settings/mail/test', [Admin\SettingsController::class, 'mailTest'])->name('settings.mail.test');
             Route::post('/settings/digest', [Admin\SettingsController::class, 'digest'])->name('settings.digest');
             Route::post('/settings/pack', [Admin\SettingsController::class, 'packUpload'])->name('settings.pack');
+
+            Route::get('/entra', [Admin\EntraController::class, 'pending'])->name('entra.pending');
+            Route::post('/entra/approve', [Admin\EntraController::class, 'approve'])->name('entra.approve');
+            Route::post('/entra/ignore', [Admin\EntraController::class, 'ignore'])->name('entra.ignore');
+            Route::post('/entra/{candidate}/restore', [Admin\EntraController::class, 'restore'])->name('entra.restore');
+            Route::post('/entra/settings', [Admin\EntraController::class, 'settings'])->name('entra.settings');
+            Route::post('/entra/run', [Admin\EntraController::class, 'run'])->name('entra.run');
         });
     });
 });
