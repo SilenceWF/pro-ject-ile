@@ -1,0 +1,103 @@
+<?php
+
+use App\Http\Controllers\Admin;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BrandController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\SetupController;
+use App\Http\Controllers\StatusController;
+use App\Http\Controllers\TaskController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/brand/logo', [BrandController::class, 'logo'])->name('brand.logo');
+Route::get('/brand/favicon', [BrandController::class, 'favicon'])->name('brand.favicon');
+Route::post('/locale', [AuthController::class, 'locale'])->name('locale');
+Route::post('/theme', [AuthController::class, 'theme'])->name('theme');
+
+// First run: no company pack installed yet.
+Route::get('/setup', [SetupController::class, 'show'])->name('setup');
+Route::post('/setup', [SetupController::class, 'install'])->name('setup.install');
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'show'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->name('login.store');
+    Route::get('/auth/microsoft', [AuthController::class, 'redirectToMicrosoft'])->name('auth.microsoft');
+    Route::get('/auth/microsoft/callback', [AuthController::class, 'microsoftCallback']);
+});
+
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+    Route::get('/', [HomeController::class, 'home'])->name('home');
+
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/notifications/{id}', [NotificationController::class, 'open'])->name('notifications.open');
+    Route::post('/notifications/read', [NotificationController::class, 'readAll'])->name('notifications.read');
+
+    // Projects
+    Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');
+    Route::get('/projects/create', [ProjectController::class, 'create'])->name('projects.create');
+    Route::post('/projects', [ProjectController::class, 'store'])->name('projects.store');
+    Route::get('/projects/{project:key}', [ProjectController::class, 'show'])->name('projects.show');
+    Route::get('/projects/{project:key}/edit', [ProjectController::class, 'edit'])->name('projects.edit');
+    Route::put('/projects/{project:key}', [ProjectController::class, 'update'])->name('projects.update');
+    Route::patch('/projects/{project:key}/next', [ProjectController::class, 'nextAction'])->name('projects.next');
+    Route::post('/projects/{project:key}/archive', [ProjectController::class, 'archive'])->name('projects.archive');
+    Route::delete('/projects/{project:key}', [ProjectController::class, 'destroy'])->name('projects.destroy');
+    Route::post('/projects/{project:key}/members', [ProjectController::class, 'addMember'])->name('projects.members.store');
+    Route::delete('/projects/{project:key}/members/{member}', [ProjectController::class, 'removeMember'])->name('projects.members.destroy');
+    Route::post('/projects/{project:key}/statuses', [StatusController::class, 'store'])->name('projects.statuses.store');
+    Route::put('/projects/{project:key}/statuses/{status}', [StatusController::class, 'update'])->name('projects.statuses.update');
+    Route::post('/projects/{project:key}/statuses/{status}/move', [StatusController::class, 'reorder'])->name('projects.statuses.move');
+    Route::delete('/projects/{project:key}/statuses/{status}', [StatusController::class, 'destroy'])->name('projects.statuses.destroy');
+    Route::post('/projects/{project:key}/comments', [TaskController::class, 'commentProject'])->name('projects.comments.store');
+    Route::post('/projects/{project:key}/attachments', [TaskController::class, 'attachProject'])->name('projects.attachments.store');
+
+    // Tasks
+    Route::post('/projects/{project:key}/tasks', [TaskController::class, 'store'])->name('tasks.store');
+    Route::get('/tasks/{task}', [TaskController::class, 'show'])->name('tasks.show');
+    Route::patch('/tasks/{task}', [TaskController::class, 'update'])->name('tasks.update');
+    Route::post('/tasks/{task}/move', [TaskController::class, 'move'])->name('tasks.move');
+    Route::delete('/tasks/{task}', [TaskController::class, 'destroy'])->name('tasks.destroy');
+    Route::post('/tasks/{task}/dependencies', [TaskController::class, 'addDependency'])->name('tasks.dependencies.store');
+    Route::delete('/tasks/{task}/dependencies/{other}', [TaskController::class, 'removeDependency'])->name('tasks.dependencies.destroy');
+    Route::post('/tasks/{task}/checklist', [TaskController::class, 'addChecklist'])->name('tasks.checklist.store');
+    Route::patch('/tasks/{task}/checklist/{item}', [TaskController::class, 'toggleChecklist'])->name('tasks.checklist.toggle');
+    Route::delete('/tasks/{task}/checklist/{item}', [TaskController::class, 'removeChecklist'])->name('tasks.checklist.destroy');
+    Route::post('/tasks/{task}/comments', [TaskController::class, 'comment'])->name('tasks.comments.store');
+    Route::post('/tasks/{task}/attachments', [TaskController::class, 'attach'])->name('tasks.attachments.store');
+    Route::delete('/comments/{comment}', [TaskController::class, 'deleteComment'])->name('comments.destroy');
+    Route::get('/attachments/{attachment}', [TaskController::class, 'download'])->name('attachments.show');
+    Route::delete('/attachments/{attachment}', [TaskController::class, 'deleteAttachment'])->name('attachments.destroy');
+
+    // Admins and auditors read; only admins change.
+    Route::prefix('admin')->name('admin.')->middleware('role:admin,auditor')->group(function () {
+        Route::get('/', [Admin\DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/audit', [Admin\AuditController::class, 'index'])->name('audit');
+
+        Route::middleware('role:admin')->group(function () {
+            Route::get('/users', [Admin\UserController::class, 'index'])->name('users.index');
+            Route::get('/users/create', [Admin\UserController::class, 'create'])->name('users.create');
+            Route::post('/users', [Admin\UserController::class, 'store'])->name('users.store');
+            Route::get('/users/{user}/edit', [Admin\UserController::class, 'edit'])->name('users.edit');
+            Route::put('/users/{user}', [Admin\UserController::class, 'update'])->name('users.update');
+
+            Route::get('/departments', [Admin\DepartmentController::class, 'index'])->name('departments.index');
+            Route::post('/departments', [Admin\DepartmentController::class, 'store'])->name('departments.store');
+            Route::put('/departments/{department}', [Admin\DepartmentController::class, 'update'])->name('departments.update');
+            Route::delete('/departments/{department}', [Admin\DepartmentController::class, 'destroy'])->name('departments.destroy');
+
+            Route::get('/settings', [Admin\SettingsController::class, 'index'])->name('settings');
+            Route::post('/settings/logo', [Admin\SettingsController::class, 'logo'])->name('settings.logo');
+            Route::delete('/settings/logo', [Admin\SettingsController::class, 'logoRemove'])->name('settings.logo.remove');
+            Route::post('/settings/favicon', [Admin\SettingsController::class, 'favicon'])->name('settings.favicon');
+            Route::delete('/settings/favicon', [Admin\SettingsController::class, 'faviconRemove'])->name('settings.favicon.remove');
+            Route::post('/settings/mail', [Admin\SettingsController::class, 'mailToggle'])->name('settings.mail');
+            Route::post('/settings/mail/test', [Admin\SettingsController::class, 'mailTest'])->name('settings.mail.test');
+            Route::post('/settings/digest', [Admin\SettingsController::class, 'digest'])->name('settings.digest');
+            Route::post('/settings/pack', [Admin\SettingsController::class, 'packUpload'])->name('settings.pack');
+        });
+    });
+});

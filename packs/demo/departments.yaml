@@ -1,0 +1,22 @@
+# Departments of the fictional Helios Foods. notify_email is optional (a team mailbox).
+- key: rnd
+  name: { el: "Έρευνα & Ανάπτυξη", en: "R&D" }
+  color: "#7C3AED"
+- key: production
+  name: { el: "Παραγωγή", en: "Production" }
+  color: "#EA580C"
+- key: logistics
+  name: { el: "Logistics", en: "Logistics" }
+  color: "#0891B2"
+- key: procurement
+  name: { el: "Προμήθειες", en: "Procurement" }
+  color: "#CA8A04"
+- key: quality
+  name: { el: "Ποιότητα", en: "Quality" }
+  color: "#16A34A"
+- key: sales
+  name: { el: "Πωλήσεις", en: "Sales" }
+  color: "#DB2777"
+- key: it
+  name: { el: "Πληροφορική", en: "IT" }
+  color: "#2563EB"

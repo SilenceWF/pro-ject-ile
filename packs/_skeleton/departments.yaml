@@ -1,0 +1,6 @@
+# Optional. Teams that join projects as a whole. Departments can also be created in
+# Admin → Departments. key: short Latin id used in people.csv.
+- key: finance
+  name: { el: "Οικονομικό", en: "Finance" }
+  color: "#F59E0A"           # badge colour
+  # notify_email: finance-team@example.com   # optional team mailbox for notifications

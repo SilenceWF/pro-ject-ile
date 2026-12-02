@@ -1,0 +1,9 @@
+name,email,role,departments,job_title,password
+Δάφνη Αστερίου,admin@helios-foods.example,admin,it*,IT Manager,password
+Νίκος Πετρίδης,manager@helios-foods.example,manager,rnd*,R&D Manager,password
+Ελένη Καραγιάννη,quality@helios-foods.example,member,quality*,Quality Manager,password
+Γιώργος Μαυρίδης,production@helios-foods.example,member,production*,Production Manager,password
+Μαρία Σταύρου,sales@helios-foods.example,member,sales,Key Account Manager,password
+Κώστας Αλεξίου,logistics@helios-foods.example,member,logistics*,Logistics Coordinator,password
+Σοφία Δημητρίου,procurement@helios-foods.example,member,procurement*,Buyer,password
+Άννα Οικονόμου,auditor@helios-foods.example,auditor,,Internal Auditor,password

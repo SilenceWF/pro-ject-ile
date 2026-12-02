@@ -1,0 +1,35 @@
+# Helios Foods: the fictional demo company pack that ships with the platform.
+# Install with:  php artisan pack:install packs/demo
+format: 1
+slug: demo
+version: "1.0"
+
+company:
+  name: Helios Foods
+  legal_name: Helios Foods S.A.
+  frameworks:
+    el: "Αρχείο ενεργειών κατά ISO/IEC 27001:2022"
+    en: "Audit trail per ISO/IEC 27001:2022"
+  contact_email: it@helios-foods.example
+
+locales: [el, en]
+default_locale: el
+timezone: Europe/Athens
+
+branding:
+  logo: branding/logo.svg
+  font: commissioner
+  colors:
+    light:
+      primary: "#0F766E"
+      primary_dark: "#115E59"
+      on_primary: "#FFFFFF"
+      header: "#0B1F3A"
+    dark:
+      primary: "#2DD4BF"
+      primary_dark: "#5EEAD4"
+      on_primary: "#042F2E"
+      header: "#0F2A4D"
+
+projects:
+  default_visibility: members

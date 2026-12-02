@@ -1,0 +1,304 @@
+@import '../../node_modules/frappe-gantt/dist/frappe-gantt.css';
+@import '@fontsource-variable/manrope/wght.css';
+@import '@fontsource-variable/commissioner/wght.css';
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../views';
+@source '../js';
+
+/* Dark mode follows <html data-theme="dark">, set before first paint (partials/theme-boot). */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/*
+ * Colours are CSS variables: the defaults below, overridden per company by the installed pack
+ * (partials/brand.blade.php), so one build serves every company and both themes.
+ */
+@theme inline {
+    --font-sans: var(--app-font), ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+    --color-brand: var(--brand);
+    --color-brand-dark: var(--brand-dark);
+    --color-on-brand: var(--on-brand);
+    --color-brand-soft: color-mix(in srgb, var(--brand) 16%, var(--surface));
+    --color-header: var(--header);
+    --color-canvas: var(--canvas);
+    --color-surface: var(--surface);
+    --color-soft: var(--soft);
+    --color-ink: var(--ink);
+    --color-muted: var(--muted);
+    --color-line: var(--line);
+    --color-ok: var(--ok);
+    --color-bad: var(--bad);
+    --color-warn: var(--warn);
+}
+
+:root {
+    color-scheme: light;
+    --app-font: 'Commissioner Variable';
+    --brand: #f08a24;
+    --brand-dark: #c96a10;
+    --on-brand: #2a1300;
+    --header: #3a1838;
+    --canvas: #faf8f6;
+    --surface: #ffffff;
+    --soft: #f6f2ef;
+    --ink: #1d1520;
+    --muted: #6d6370;
+    --line: #e7e1e4;
+    --ok: #1f7a4d;
+    --bad: #c0322b;
+    --warn: #a86400;
+}
+
+:root[data-theme='dark'] {
+    color-scheme: dark;
+    --brand: #f08a24;
+    --brand-dark: #ffa452;
+    --on-brand: #2a1300;
+    --header: #4a2347;
+    --canvas: #141015;
+    --surface: #1e1820;
+    --soft: #251d27;
+    --ink: #f2ece8;
+    --muted: #a89fab;
+    --line: #30282f;
+    --ok: #5fcf93;
+    --bad: #ff7a72;
+    --warn: #ffb85c;
+}
+
+:root[data-font='manrope'] {
+    /* Manrope has no Greek letters; Greek text falls back to Commissioner. */
+    --app-font: 'Manrope Variable', 'Commissioner Variable';
+}
+
+@layer base {
+    html {
+        -webkit-text-size-adjust: 100%;
+    }
+    body {
+        @apply bg-canvas text-ink font-sans antialiased;
+    }
+    h1, h2, h3, h4 {
+        @apply font-extrabold tracking-tight text-balance;
+    }
+    [x-cloak] {
+        display: none !important;
+    }
+    * {
+        scrollbar-color: color-mix(in srgb, var(--brand) 70%, transparent) transparent;
+        scrollbar-width: thin;
+    }
+    ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+        background: transparent;
+    }
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+        background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+        background-color: var(--brand);
+        border: 2px solid transparent;
+        border-radius: 999px;
+        background-clip: padding-box;
+    }
+    :focus-visible {
+        outline: 3px solid var(--brand);
+        outline-offset: 2px;
+    }
+    input[type='date'] {
+        color-scheme: inherit;
+    }
+    a {
+        text-underline-offset: 3px;
+    }
+}
+
+@utility card {
+    @apply rounded-2xl border border-line bg-surface p-5 sm:p-6;
+}
+
+@utility card-click {
+    @apply card cursor-pointer transition hover:border-brand;
+}
+
+@utility btn {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-[15px] font-bold whitespace-nowrap text-ink transition
+        hover:border-ink/40 disabled:cursor-not-allowed disabled:opacity-40;
+}
+
+@utility btn-primary {
+    @apply btn border-brand bg-brand text-on-brand hover:border-brand hover:brightness-105;
+}
+
+@utility btn-dark {
+    @apply btn border-header bg-header text-white hover:border-header hover:opacity-90;
+}
+
+@utility btn-ghost {
+    @apply btn border-transparent bg-transparent hover:border-transparent hover:bg-soft;
+}
+
+@utility btn-danger {
+    @apply btn border-bad/40 text-bad hover:border-bad;
+}
+
+@utility btn-sm {
+    @apply min-h-9 rounded-lg px-3 text-sm;
+}
+
+@utility icon-btn {
+    @apply inline-flex size-9 cursor-pointer items-center justify-center rounded-lg text-muted transition hover:bg-soft hover:text-ink;
+}
+
+@utility chip {
+    @apply inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-sm font-semibold text-ink transition hover:border-ink/40;
+}
+
+@utility chip-on {
+    @apply chip border-header bg-header text-white hover:border-header dark:border-brand dark:bg-brand dark:text-on-brand;
+}
+
+@utility tag {
+    @apply inline-flex items-center gap-1 rounded-full bg-soft px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-ink;
+}
+
+@utility field {
+    @apply block min-h-11 w-full rounded-xl border border-line bg-surface px-3.5 text-base text-ink placeholder:text-muted/70 focus:border-brand focus:outline-none;
+}
+
+@utility label {
+    @apply mb-1.5 block text-sm font-bold text-ink;
+}
+
+@utility hint {
+    @apply mt-1 block text-sm font-normal text-muted;
+}
+
+@utility eyebrow {
+    @apply text-xs font-extrabold tracking-widest text-muted uppercase;
+}
+
+@utility kpi {
+    @apply rounded-2xl bg-soft p-4;
+    & b {
+        @apply block text-[clamp(28px,4.5vw,40px)] leading-none font-extrabold tabular-nums;
+    }
+    & span {
+        @apply mt-1 block text-sm text-muted;
+    }
+}
+
+@utility rail {
+    @apply flex gap-[3px];
+    & i {
+        @apply h-1.5 flex-1 rounded-full bg-line;
+    }
+    & i.d {
+        @apply bg-header dark:bg-muted;
+    }
+    & i.c {
+        @apply bg-brand;
+    }
+}
+
+@utility table-clean {
+    @apply w-full border-collapse text-left text-[15px];
+    & th {
+        @apply border-b border-line px-3 py-2.5 text-xs font-bold tracking-wide whitespace-nowrap text-muted;
+    }
+    & td {
+        @apply border-b border-line px-3 py-2.5 align-middle;
+    }
+    & tr.click {
+        @apply cursor-pointer;
+    }
+    & tr.click:hover td {
+        @apply bg-soft;
+    }
+}
+
+/* Tables that become label/value stacks on phones: put data-l="Label" on each cell. */
+@utility table-stack {
+    @media (width < 640px) {
+        & thead {
+            display: none;
+        }
+        & tr {
+            @apply grid border-b border-line py-2;
+        }
+        & td {
+            @apply flow-root border-0 px-0 py-1 ps-[8.5em];
+        }
+        & td::before {
+            content: attr(data-l);
+            @apply float-start -ms-[8.5em] w-[8em] text-sm text-muted;
+        }
+        & td:empty {
+            display: none;
+        }
+    }
+}
+
+@utility avatar {
+    @apply inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-header text-[11px] font-extrabold text-white dark:bg-brand dark:text-on-brand;
+}
+
+@utility late {
+    @apply font-bold text-bad;
+}
+
+@utility prose-app {
+    @apply text-[15px] leading-relaxed whitespace-pre-line [overflow-wrap:anywhere];
+}
+
+/* Gantt (frappe-gantt) in the app's colours, in both themes. */
+.gantt-host {
+    --g-arrow-color: var(--muted);
+    --g-bar-color: color-mix(in srgb, var(--brand) 35%, var(--surface));
+    --g-bar-border: var(--brand);
+    --g-tick-color-thick: var(--line);
+    --g-tick-color: color-mix(in srgb, var(--line) 60%, transparent);
+    --g-actions-background: var(--soft);
+    --g-border-color: var(--line);
+    --g-text-muted: var(--muted);
+    --g-text-light: var(--surface);
+    --g-text-dark: var(--ink);
+    --g-progress-color: var(--brand);
+    --g-handle-color: var(--ink);
+    --g-weekend-label-color: var(--muted);
+    --g-expected-progress: var(--line);
+    --g-header-background: var(--surface);
+    --g-row-color: var(--surface);
+    --g-row-border-color: var(--line);
+    --g-today-highlight: var(--brand);
+    --g-popup-actions: var(--soft);
+    --g-weekend-highlight-color: var(--soft);
+    font-family: inherit;
+}
+.gantt-host .gantt-container {
+    border-radius: 0;
+}
+.gantt-host .bar-wrapper.g-done .bar {
+    fill: color-mix(in srgb, var(--ok) 35%, var(--surface));
+}
+.gantt-host .bar-wrapper.g-done .bar-progress {
+    fill: var(--ok);
+}
+.gantt-host .bar-wrapper[class*="g-blocked"] .bar {
+    fill: color-mix(in srgb, var(--warn) 40%, var(--surface));
+}
+.gantt-host .bar-wrapper[class*="-late"] .bar {
+    stroke: var(--bad);
+    stroke-width: 2;
+}
+.gantt-host .bar-label {
+    font-weight: 600;
+}
+.gantt-host .popup-wrapper {
+    background: var(--header);
+    color: #fff;
+}

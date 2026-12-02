@@ -1,0 +1,10 @@
+pro-ject-ile
+Copyright 2026 the pro-ject-ile contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It includes third-party software under their own licenses, among them:
+Laravel (MIT), Alpine.js (MIT), Tailwind CSS (MIT), Lucide icons (ISC),
+SortableJS (MIT), Frappe Gantt (MIT),
+Commissioner and Manrope fonts (SIL Open Font License 1.1),
+Dompdf (LGPL-2.1), PhpSpreadsheet (MIT), Laravel Socialite (MIT).
