@@ -24,6 +24,10 @@ class ProcessController extends Controller
 
     public function show(Process $process)
     {
+        if (! $process->isPublished()) {
+            return redirect()->route('admin.processes.builder', $process);
+        }
+
         return view('admin.process', [
             'process' => $process->load(['coordinators', 'versions.creator']),
             'def' => $process->definition(),
@@ -45,6 +49,7 @@ class ProcessController extends Controller
 
     public function toggle(Process $process)
     {
+        abort_unless($process->isPublished(), 404);
         $process->update(['is_active' => ! $process->is_active]);
         Audit::log($process->is_active ? 'process.activated' : 'process.deactivated', $process);
 
@@ -57,6 +62,7 @@ class ProcessController extends Controller
      */
     public function tasks(Request $request, Process $process, Schema $schema)
     {
+        abort_unless($process->isPublished(), 404);
         $data = $request->validate(['tasks' => 'array', 'tasks.*' => 'nullable|string|max:5000', 'default' => 'array']);
         $definition = $process->definition()->d;
         foreach ($definition['departments'] as &$dept) {
@@ -90,6 +96,7 @@ class ProcessController extends Controller
 
     public function download(Process $process)
     {
+        abort_unless($process->isPublished(), 404);
         $d = $process->definition()->d;
         unset($d['coordinators']);
 

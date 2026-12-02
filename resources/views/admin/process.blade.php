@@ -10,10 +10,18 @@
             @foreach (['new', 'active', 'info', 'done', 'rejected'] as $s){{ __('ui.request.statuses.'.$s) }}: {{ $counts[$s] ?? 0 }}@if (! $loop->last), @endif @endforeach</p>
     </div>
     <div class="flex flex-wrap gap-2">
+        <a href="{{ route('admin.processes.builder', $process) }}" class="btn-primary btn-sm">{!! icon_svg('workflow', 'size-4') !!}{{ __('admin.builder.open') }}</a>
         <a href="{{ route('requests.coordination', $process) }}" class="btn btn-sm">{!! icon_svg('layout-dashboard', 'size-4') !!}{{ __('ui.request.coordination') }}</a>
         <form method="POST" action="{{ route('admin.processes.toggle', $process) }}">@csrf<button class="btn btn-sm">{{ $process->is_active ? __('admin.processes.deactivate') : __('admin.processes.activate') }}</button></form>
     </div>
 </div>
+
+@if ($process->hasDraft())
+    <a href="{{ route('admin.processes.builder', $process) }}" class="mt-5 flex flex-wrap items-center gap-3 rounded-2xl border border-brand/50 bg-brand/10 p-4 text-sm hover:border-brand">
+        {!! icon_svg('pencil', 'size-5') !!}<span class="flex-1">{{ __('admin.builder.draft_banner', ['name' => $process->draftAuthor?->name ?? '—', 'time' => local_dt($process->draft_updated_at)]) }}</span>
+        <b>{{ __('admin.builder.continue') }} →</b>
+    </a>
+@endif
 
 <div class="mt-6 grid gap-6 lg:grid-cols-2">
     <form method="POST" action="{{ route('admin.processes.coordinators', $process) }}" class="card" x-data="{ q: '' }">
