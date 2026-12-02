@@ -81,6 +81,9 @@ return [
     'system' => [
         'title' => 'Έλεγχος συστήματος',
         'lead' => 'Τι χρειάζεται η πλατφόρμα από τον server. Οι κόκκινες γραμμές πρέπει να διορθωθούν· οι κίτρινες είναι προαιρετικές.',
+        'https' => 'HTTPS', 'https_not_seen' => 'Το APP_URL είναι :url, αλλά αυτή η σελίδα δεν ήρθε μέσω HTTPS. Ελέγξτε το vhost του Apache (ή TRUSTED_PROXIES πίσω από reverse proxy).',
+        'https_off' => 'Χωρίς HTTPS (:url). Σε δίκτυο εταιρείας χρησιμοποιήστε HTTPS με πιστοποιητικό από την εσωτερική CA (docs/HOSTING_WINDOWS.md).',
+        'secure_cookie' => 'Cookies μόνο μέσω HTTPS', 'debug' => 'Λειτουργία debug ενεργή σε production',
         'storage' => 'Δικαίωμα εγγραφής στο storage', 'database' => 'Βάση δεδομένων', 'mail' => 'Αποστολή email (ειδοποιήσεις)', 'sso' => 'Σύνδεση Microsoft 365',
         'needed_for' => [
             'zip' => 'Απαιτείται για αρχεία .xlsx και ανέβασμα πακέτου .zip',

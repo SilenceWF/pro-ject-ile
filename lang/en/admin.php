@@ -81,6 +81,9 @@ return [
     'system' => [
         'title' => 'System check',
         'lead' => 'What the platform needs from the server. Red lines must be fixed; amber ones are optional.',
+        'https' => 'HTTPS', 'https_not_seen' => 'APP_URL is :url, but this page did not arrive over HTTPS. Check the Apache vhost (or TRUSTED_PROXIES behind a reverse proxy).',
+        'https_off' => 'No HTTPS (:url). On a company network use HTTPS with a certificate from your internal CA (docs/HOSTING_WINDOWS.md).',
+        'secure_cookie' => 'Cookies over HTTPS only', 'debug' => 'Debug mode on in production',
         'storage' => 'Storage is writable', 'database' => 'Database', 'mail' => 'Sending email (notifications)', 'sso' => 'Microsoft 365 sign-in',
         'needed_for' => [
             'zip' => 'Needed for .xlsx files and .zip pack uploads',

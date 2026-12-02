@@ -78,6 +78,10 @@ docker compose exec app php artisan pack:install packs/demo
 
 The app is on port `8080` (change `HTTP_PORT`). Put your own pack in `packs/` (mounted read-only) or upload it as a `.zip` in **Admin → Settings**.
 
+## Hosting on Windows (Laragon) with HTTPS
+
+Step by step, including an internal-CA certificate, the Apache vhost, firewall and scheduler: [docs/HOSTING_WINDOWS.md](docs/HOSTING_WINDOWS.md).
+
 ## Set it up for your company
 
 1. Copy `packs/_skeleton` to `packs/<your-company>` and fill it in. [docs/PACK_GUIDE.md](docs/PACK_GUIDE.md) explains every file.

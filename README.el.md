@@ -65,6 +65,10 @@ php artisan serve
 
 Η εταιρεία δοκιμής και όλα τα πρόσωπά της είναι φανταστικά.
 
+## Φιλοξενία σε Windows (Laragon) με HTTPS
+
+Βήμα βήμα, με πιστοποιητικό από εσωτερική CA, vhost του Apache, firewall και χρονοπρογραμματιστή: [docs/HOSTING_WINDOWS.md](docs/HOSTING_WINDOWS.md).
+
 ## Για τη δική σας εταιρεία
 
 1. Αντιγράψτε το `packs/_skeleton` σε `packs/<εταιρεία>` και συμπληρώστε το. Ο [docs/PACK_GUIDE.md](docs/PACK_GUIDE.md) εξηγεί κάθε αρχείο.

@@ -49,6 +49,20 @@ class SystemCheck
             $rows[] = ['key' => 'ext', 'label' => 'PHP: '.$ext, 'ok' => $this->loaded($ext),
                 'detail' => $this->loaded($ext) ? '' : __('admin.system.needed_for.'.(self::EXTENSIONS[$ext] ?? 'core'))];
         }
+        $https = str_starts_with((string) config('app.url'), 'https://');
+        $secure = request()->isSecure();
+        $rows[] = ['key' => 'https', 'label' => __('admin.system.https'), 'ok' => $https && $secure, 'optional' => ! $https,
+            'detail' => match (true) {
+                $https && $secure => config('app.url'),
+                $https => __('admin.system.https_not_seen', ['url' => config('app.url')]),
+                default => __('admin.system.https_off', ['url' => config('app.url')]),
+            }];
+        if ($https && ! config('session.secure')) {
+            $rows[] = ['key' => 'cookie', 'label' => __('admin.system.secure_cookie'), 'ok' => false, 'optional' => true, 'detail' => 'SESSION_SECURE_COOKIE=true'];
+        }
+        if (config('app.debug') && app()->environment('production')) {
+            $rows[] = ['key' => 'debug', 'label' => __('admin.system.debug'), 'ok' => false, 'detail' => 'APP_DEBUG=false'];
+        }
         $rows[] = ['key' => 'php', 'label' => 'PHP '.PHP_VERSION, 'ok' => version_compare(PHP_VERSION, '8.3.0', '>='), 'detail' => ''];
         $rows[] = ['key' => 'storage', 'label' => __('admin.system.storage'), 'ok' => is_writable(storage_path('app')), 'detail' => storage_path('app')];
         $rows[] = ['key' => 'db', 'label' => __('admin.system.database'), 'ok' => true, 'detail' => $driver === 'sqlite'

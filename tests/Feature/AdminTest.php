@@ -22,6 +22,16 @@ class AdminTest extends TestCase
         }
     }
 
+    public function test_system_check_reports_https(): void
+    {
+        $admin = $this->person('admin');
+        config(['app.url' => 'https://projects.helios-foods.example']);
+        $this->actingAs($admin)->get('http://projects.helios-foods.example/admin/settings')
+            ->assertSee(__('admin.system.https_not_seen', ['url' => 'https://projects.helios-foods.example']));
+        $this->actingAs($admin)->get('https://projects.helios-foods.example/admin/settings')
+            ->assertDontSee(__('admin.system.https_not_seen', ['url' => 'https://projects.helios-foods.example']));
+    }
+
     public function test_admin_sets_roles_and_departments(): void
     {
         $user = $this->person('sales');
