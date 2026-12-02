@@ -246,7 +246,7 @@ class PackLoader
 
         array_push($this->errors, ...$this->roster->validate($pack['people'], 'people.csv', $keys));
 
-        $known = array_values(array_unique(array_merge($keys, Department::query()->pluck('key')->all())));
+        $known = array_values(array_unique(array_merge($keys, Department::existingKeys())));
         $processKeys = [];
         foreach ($pack['processes'] as $file => $raw) {
             [$definition, $errors] = app(Schema::class)->normalise($raw, $known, $file);

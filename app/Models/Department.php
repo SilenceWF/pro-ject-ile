@@ -4,12 +4,23 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Facades\Schema;
 
 class Department extends Model
 {
     protected $guarded = ['id'];
 
     protected $casts = ['name' => 'array'];
+
+    /** Keys of existing departments; empty when the database is not set up yet (e.g. validating a pack). */
+    public static function existingKeys(): array
+    {
+        try {
+            return Schema::hasTable('departments') ? static::query()->pluck('key')->all() : [];
+        } catch (\Throwable) {
+            return [];
+        }
+    }
 
     public function users(): BelongsToMany
     {

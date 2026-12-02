@@ -53,7 +53,7 @@ class Roster
     public function validate(array $rows, string $source = 'people.csv', array $extraDepartments = []): array
     {
         $errors = [];
-        $known = array_merge($extraDepartments, Department::query()->pluck('key')->all());
+        $known = array_merge($extraDepartments, Department::existingKeys());
         $seen = [];
         foreach ($rows as $p) {
             $at = "$source line {$p['line']}";
