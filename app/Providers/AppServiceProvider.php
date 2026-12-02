@@ -6,6 +6,7 @@ use App\Mail\GraphTransport;
 use App\Models\Attachment;
 use App\Models\Comment;
 use App\Models\Department;
+use App\Models\Process;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
@@ -34,6 +35,7 @@ class AppServiceProvider extends ServiceProvider
             'task' => Task::class,
             'comment' => Comment::class,
             'attachment' => Attachment::class,
+            'process' => Process::class,
         ]);
 
         Event::listen(SocialiteWasCalled::class, [MicrosoftExtendSocialite::class, 'handle']);

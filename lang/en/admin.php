@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'nav' => ['dashboard' => 'Overview', 'users' => 'Users', 'departments' => 'Departments', 'audit' => 'Audit log', 'settings' => 'Settings'],
+    'nav' => ['processes' => 'Processes', 'dashboard' => 'Overview', 'users' => 'Users', 'departments' => 'Departments', 'audit' => 'Audit log', 'settings' => 'Settings'],
     'dashboard' => [
         'title' => 'Overview', 'lead' => 'All active projects: what is open, what is late and in which department.',
         'kpi' => ['projects' => 'active projects', 'open' => 'Open', 'overdue' => 'Overdue', 'people' => 'active users'],
@@ -91,6 +91,19 @@ return [
         'missing' => 'The server is missing the PHP extension: :ext. Ask the server administrator to enable it and restart the web server. See Settings → System check.',
     ],
     'export' => ['people' => 'People'],
+    'processes' => [
+        'title' => 'Processes', 'lead' => 'The company\'s request processes. They are defined in the company pack (processes/*.yaml); here you set coordinators and default tasks and upload new versions.',
+        'none' => 'No processes yet. Add one to the pack (see docs/PACK_GUIDE.md).',
+        'active' => 'Active', 'inactive' => 'Inactive', 'activate' => 'Activate', 'deactivate' => 'Deactivate',
+        'coordinators' => 'Coordinators', 'none_set' => 'not set',
+        'coordinators_lead' => 'They see every request, form teams, move stages and record decisions. They are notified of each new request and get the morning summary.',
+        'tasks' => 'Default tasks per department', 'tasks_lead' => 'One per line. For two languages: "Ελληνικά | English". Saving creates a new version; running requests keep theirs.',
+        'preselected' => 'Pre-selected', 'save_version' => 'Save as new version',
+        'definition' => 'Definition', 'definition_lead' => 'Download the definition as YAML, change it and upload it as a new version.',
+        'numbering' => 'Numbering', 'fields' => 'Fields', 'steps' => 'steps', 'upload' => 'Upload', 'versions' => 'Versions',
+        'version' => 'version :v', 'from_pack' => 'from the pack', 'from_admin' => 'by :name',
+        'saved' => 'Saved (version :version).', 'key_mismatch' => 'The file is for another process; its key must be :key.',
+    ],
     'import' => [
         'title' => 'Import from Excel', 'file' => 'File',
         'lead' => 'Add or update many users at once from Excel (.xlsx) or CSV. People are matched by email; departments are added, never removed. The file is checked first and you see what will change.',

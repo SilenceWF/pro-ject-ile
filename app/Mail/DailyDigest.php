@@ -28,6 +28,13 @@ class DailyDigest extends Mailable
     private function plainText(): string
     {
         $lines = [__('ui.digest.intro'), ''];
+        if ($this->digest['new_requests']->isNotEmpty()) {
+            $lines[] = __('ui.digest.new_requests');
+            foreach ($this->digest['new_requests'] as $p) {
+                $lines[] = '- '.$p->key.' '.$p->title.' · '.route('projects.show', [$p, 'view' => 'request']);
+            }
+            $lines[] = '';
+        }
         foreach (['overdue', 'blocked'] as $group) {
             if ($this->digest[$group]->isEmpty()) {
                 continue;

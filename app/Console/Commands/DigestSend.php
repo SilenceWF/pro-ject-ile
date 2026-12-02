@@ -10,6 +10,7 @@ use App\Services\Audit;
 use App\Support\MailStatus;
 use App\Support\Settings;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
 
@@ -74,16 +75,23 @@ class DigestSend extends Command
             ->where('project_members.member_type', 'user')->where('project_members.role', 'lead')
             ->pluck('project_members.member_id');
 
-        return User::whereIn('id', $ownerIds->merge($leadIds)->filter()->unique()->all() ?: [0])
+        $coordinatorIds = DB::table('process_coordinators')->join('processes', 'processes.id', '=', 'process_coordinators.process_id')
+            ->where('processes.is_active', true)->pluck('process_coordinators.user_id');
+
+        return User::whereIn('id', $ownerIds->merge($leadIds)->merge($coordinatorIds)->filter()->unique()->all() ?: [0])
             ->where('is_active', true)->whereNotNull('email')->get();
     }
 
     public function digestFor(User $user): array
     {
+        $versions = DB::table('process_versions')->join('process_coordinators', 'process_coordinators.process_id', '=', 'process_versions.process_id')
+            ->where('process_coordinators.user_id', $user->id)->pluck('process_versions.id')->all();
         $projects = Project::active()->whereIn('status', ['planned', 'active', 'on_hold'])
-            ->where(fn ($q) => $q->where('owner_id', $user->id)->orWhereHas('members', fn ($m) => $m
+            ->where(fn ($q) => $q->where('owner_id', $user->id)->orWhereIn('process_version_id', $versions ?: [0])->orWhereHas('members', fn ($m) => $m
                 ->where('member_type', 'user')->where('member_id', $user->id)->where('role', 'lead')))
             ->get();
+        $newRequests = $projects->where('request_status', 'new')->values();
+        $projects = $projects->reject(fn (Project $p) => $p->request_status === 'new');
         $ids = $projects->pluck('id')->all() ?: [0];
         $with = ['project', 'assignee', 'department', 'status'];
 
@@ -92,8 +100,8 @@ class DigestSend extends Command
         $noNext = $projects->filter(fn (Project $p) => ! $p->next_action || ($p->next_action_due && $p->next_action_due->lt(today_local())))->values();
 
         return [
-            'overdue' => $overdue, 'blocked' => $blocked, 'no_next' => $noNext,
-            'count' => $overdue->count() + $blocked->count() + $noNext->count(),
+            'new_requests' => $newRequests, 'overdue' => $overdue, 'blocked' => $blocked, 'no_next' => $noNext,
+            'count' => $newRequests->count() + $overdue->count() + $blocked->count() + $noNext->count(),
         ];
     }
 }

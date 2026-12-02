@@ -107,6 +107,14 @@ Route::middleware('auth')->group(function () {
             Route::get('/users/{user}/edit', [Admin\UserController::class, 'edit'])->name('users.edit');
             Route::put('/users/{user}', [Admin\UserController::class, 'update'])->name('users.update');
 
+            Route::get('/processes', [Admin\ProcessController::class, 'index'])->name('processes.index');
+            Route::get('/processes/{process}', [Admin\ProcessController::class, 'show'])->name('processes.show');
+            Route::post('/processes/{process}/coordinators', [Admin\ProcessController::class, 'coordinators'])->name('processes.coordinators');
+            Route::post('/processes/{process}/toggle', [Admin\ProcessController::class, 'toggle'])->name('processes.toggle');
+            Route::post('/processes/{process}/tasks', [Admin\ProcessController::class, 'tasks'])->name('processes.tasks');
+            Route::post('/processes/{process}/upload', [Admin\ProcessController::class, 'upload'])->name('processes.upload');
+            Route::get('/processes/{process}/download', [Admin\ProcessController::class, 'download'])->name('processes.download');
+
             Route::get('/departments', [Admin\DepartmentController::class, 'index'])->name('departments.index');
             Route::post('/departments', [Admin\DepartmentController::class, 'store'])->name('departments.store');
             Route::put('/departments/{department}', [Admin\DepartmentController::class, 'update'])->name('departments.update');

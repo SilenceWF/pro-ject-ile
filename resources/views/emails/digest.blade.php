@@ -6,6 +6,12 @@
     <div style="background:{{ $brand['header'] ?? '#3a1838' }};color:#fff;border-radius:14px 14px 0 0;padding:18px 22px;font-size:18px;font-weight:800">{{ setting('company.name') }}</div>
     <div style="background:#fff;border-radius:0 0 14px 14px;padding:22px">
         <p style="margin:0 0 16px;color:#6d6370">{{ __('ui.digest.intro') }}</p>
+        @if ($digest['new_requests']->isNotEmpty())
+            <h2 style="font-size:16px;margin:18px 0 8px">{{ __('ui.digest.new_requests') }} · {{ $digest['new_requests']->count() }}</h2>
+            <ul style="margin:0;padding-left:18px;font-size:14px">
+                @foreach ($digest['new_requests'] as $p)<li style="margin:4px 0"><a href="{{ route('projects.show', [$p, 'view' => 'request']) }}" style="color:#1d1520">{{ $p->key }} · {{ $p->title }}</a></li>@endforeach
+            </ul>
+        @endif
         @foreach (['overdue', 'blocked'] as $group)
             @continue($digest[$group]->isEmpty())
             <h2 style="font-size:16px;margin:18px 0 8px">{{ __('ui.digest.'.$group) }} · {{ $digest[$group]->count() }}</h2>

@@ -216,6 +216,7 @@ return [
         'generated' => 'Generated :date by :name',
     ],
     'digest' => [
+        'new_requests' => 'New requests waiting for a team',
         'subject' => 'Daily summary · :count items',
         'intro' => 'The projects you coordinate: what is late, what is blocked and where the next action is missing.',
         'overdue' => 'Overdue tasks', 'blocked' => 'Blocked tasks', 'no_next' => 'Projects with no next action, or an expired one',

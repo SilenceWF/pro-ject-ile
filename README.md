@@ -18,9 +18,12 @@ through a **company pack**.
 - **Notifications:** in the app and by email (Microsoft 365 Graph or SMTP): assignment, done, blocked, mentions. A **morning summary** for project leads on working days.
 - **Light and dark theme**, with colours per theme set by the company pack. Greek and English.
 - **Admin:** overview of open and late work per project and per department, users and roles, departments with a team mailbox, settings, system check, audit log with integrity check.
+- **Process engine:** request processes defined in the company pack: a multi-step form with conditional questions, numbering (`NPD-2026-001`), stages with references, coordinators who form a team of departments (default tasks created once), decisions, questions to the requester answered in the app, and a design-record PDF. Each department sees **only its own tasks and the fields meant for it**.
+- **Microsoft 365:** sign-in, mail through Graph, and a nightly directory sync (new people wait for approval; leavers are deactivated, with a safety brake). Excel/CSV user import.
+- **Exports:** Excel (project tasks, overview, requests) and PDF (project card, design record).
 - **Security:** Microsoft Entra ID sign-in, server-side permission checks, append-only audit log (database triggers), no external CDNs.
 
-**Coming next:** a *process engine* (multi-step request forms, stages, departments with default tasks and per-department field visibility, defined in the pack and later in a visual builder), Microsoft 365 directory sync, Excel/PDF exports, wiki and time tracking.
+**Coming next:** a visual process builder, wiki, time tracking and a Microsoft Teams tab.
 
 ## Quick start (local, about 2 minutes)
 
@@ -124,9 +127,13 @@ People sign in only if their email is on the roster (matched by Microsoft ID, th
 2. In `.env`: `MAIL_MAILER=graph`, `MAIL_FROM_ADDRESS=projects@company.com`, the real `MICROSOFT_TENANT_ID`; then `php artisan config:clear`.
 3. **Admin → Settings → Sending email**: send a test email, then turn sending on.
 
-## Scheduler (morning summary)
+## Microsoft 365 directory sync
 
-The morning summary needs Laravel's scheduler running every minute:
+Needs the Graph **application** permission `User.Read.All` (admin consent) on the same Entra app and the real `MICROSOFT_TENANT_ID`. In **Admin → Settings → Microsoft 365 sync** run a test, then switch it on. It runs nightly at 02:15 through the scheduler. New accounts wait in **Admin → Users → New from Microsoft 365**, where you pick a role and departments (pre-selected from the Microsoft 365 department when it matches).
+
+## Scheduler (morning summary, directory sync)
+
+The morning summary and the nightly sync need Laravel's scheduler running every minute:
 
 - Linux: cron `* * * * * cd /path/to/app && php artisan schedule:run`. Docker: the `scheduler` service does it.
 - Windows (e.g. Laragon): Task Scheduler → run every 1 minute → program `C:\laragon\bin\php\<version>\php.exe`, arguments `artisan schedule:run`, start in the application folder.
@@ -152,6 +159,7 @@ Back up the database **and** `storage/app/` together. `audit_logs` cannot be cha
 | `php artisan pack:install <path> --validate-only` | Check a pack and list every problem |
 | `php artisan demo:seed` | Sample projects for the demo pack |
 | `php artisan digest:send [--force]` | Send the morning summary |
+| `php artisan entra:sync [--dry-run]` | Sync the roster with Microsoft 365 |
 | `php artisan user:password <email>` | Set a local-login password |
 | `php artisan audit:verify` | Verify the audit log hash chain |
 | `php artisan test` | Run the test suite |

@@ -9,6 +9,7 @@ packs/my-company/
 ├── pack.yaml          required: company, languages, branding
 ├── departments.yaml   optional: teams
 ├── people.csv         optional: roster
+├── processes/         optional: request processes (one YAML each)
 └── branding/
     ├── logo.svg       optional
     └── favicon.ico    optional
@@ -108,7 +109,67 @@ Jane Doe,jane.doe@example.com,admin,it*;quality,IT Manager,
 
 Re-installing adds departments to people but never removes any; manage removals in **Admin → Users**.
 
-## Processes (coming next)
+## Processes (processes/*.yaml)
 
-The next version adds `processes/*.yaml`: multi-step request forms, stages, default tasks per
-department and which department sees which field. This guide will describe the format then.
+A **process** turns a request form into a project with a team. Typical flow: anyone submits the
+form → the process **coordinators** are notified → they form the team (departments get their
+default tasks) → the request moves through **stages** → a **decision** is recorded → the request is
+closed into the **design record** (or rejected). The requester is kept informed and can be asked
+for missing information inside the app.
+
+Each department of the team sees **only its own tasks and the fields marked for it**; coordinators,
+admins and auditors see everything. This is enforced on the server (pages, files, exports, PDF).
+
+```yaml
+key: npd                         # short id (lowercase, digits, - or _), stable forever
+name: { el: "Αιτήματα νέων προϊόντων", en: "New product requests" }
+description: { el: "…", en: "…" }   # optional, shown on the Requests page
+numbering: "NPD-{YYYY}-{###}"    # {YYYY} or {YY} year, {###} sequence per year (any number of #)
+title_field: product             # the field that becomes the request title
+color: "#F08A24"
+due_days: 7                      # due date of default tasks, in days after the team is formed
+attachments: true                # allow files with the request
+coordinators: [jane@company.com] # optional; only used while none are set (Admin → Processes)
+
+departments:                     # department keys (departments.yaml) that can join a request
+  - key: rnd
+    default: true                # pre-ticked when forming the team
+    tasks:                       # created once per request when the department joins
+      - { el: "Αξιολόγηση αιτήματος", en: "Assess the request" }
+
+stages:                          # at least two; requests start at the first
+  - key: s01
+    name: { el: "Αίτημα πωλήσεων", en: "Sales request" }
+    ref: "Ε19-3 Ιδέα / πρόταση"  # optional reference, e.g. to a quality procedure
+    owners: [sales]              # optional, informative
+
+decisions: [accepted, accepted_with_changes, rejected]   # or { key, label, rejects: true }
+
+record:                          # the design record PDF
+  title: { el: "Αρχείο σχεδιασμού", en: "Design record" }
+  signatures: [{ el: "Υπεύθυνος ομάδας σχεδιασμού", en: "Design team lead" }]
+
+steps:                           # the form, one screen per step
+  - name: { el: "Βασικά", en: "Basics" }
+    fields:
+      - key: product             # lowercase, digits, _
+        type: text               # text | textarea | number | date | choice | multi
+        label: { el: "Προϊόν", en: "Product" }
+        hint: { el: "π.χ. …" }   # optional
+        required: true
+        half: true               # half width on wide screens
+        options: [A, B]          # choice / multi only; or { value, label }
+        when: { field: kind, in: [Υπάρχον] }   # or not: [Νέο]; refers to an earlier field
+        departments: all         # who sees it: all | [rnd, quality] | [] (coordinator only)
+```
+
+Rules worth knowing:
+
+- Installing the pack again publishes a **new version** only when the definition changed. Requests
+  keep the version they started with, so a running request is never broken by an edit.
+- **Admin → Processes** sets coordinators, edits default tasks (one per line, `Ελληνικά | English`),
+  turns a process off, and downloads or uploads the YAML (each upload is a new version).
+- The requester always sees their own answers; a department sees a field when it is in the team and
+  listed in `departments` (or the field says `all`).
+- Every step (submission, team, stage, decision, question, answer, closing) is in the request
+  history and in the audit log.
