@@ -93,7 +93,13 @@ APP_URL=https://<HOST>
 APP_ENV=production
 APP_DEBUG=false
 SESSION_SECURE_COOKIE=true
+FORCE_HTTPS=true
 ```
+
+`FORCE_HTTPS=true` makes the app itself send any `http://` request to `https://`, in addition to the
+port-80 vhost above. If `http://<HOST>` still shows another site or a blank page, the request never
+reaches the app: run `httpd -S` from Apache's `bin` folder and check which vhost serves `*:80` for
+`<HOST>`. A vhost bound to the server's IP (e.g. `<VirtualHost 10.0.0.20:80>`) wins over `*:80`.
 
 ```cmd
 php artisan config:clear
