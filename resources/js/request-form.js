@@ -82,7 +82,7 @@ export default ({ key, fields, steps, old, messages }) => ({
         this.go(0);
     },
     toast() {
-        const labels = this.missing.map((k) => this.field(k).label).join(', ');
+        const labels = this.missing.map((k) => this.field(k).label).join(' · ');
         window.dispatchEvent(new CustomEvent('toast', { detail: `${messages.missing}: ${labels}` }));
     },
 });
