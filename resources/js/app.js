@@ -1,6 +1,7 @@
 import Alpine from 'alpinejs';
 import collapse from '@alpinejs/collapse';
 import board from './board';
+import flowDiagram from './flow-diagram';
 import gantt from './gantt';
 import requestForm from './request-form';
 import processBuilder, { slug } from './process-builder';
@@ -66,6 +67,7 @@ Alpine.data('themeToggle', (url, signedIn) => ({
 }));
 
 Alpine.data('board', board);
+Alpine.data('flowDiagram', flowDiagram);
 Alpine.data('gantt', gantt);
 Alpine.data('requestForm', requestForm);
 Alpine.data('processBuilder', processBuilder);

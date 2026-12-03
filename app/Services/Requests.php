@@ -9,6 +9,7 @@ use App\Models\ProjectStage;
 use App\Models\User;
 use App\Notifications\RequestUpdate;
 use App\Processes\Definition;
+use App\Processes\Flow;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -22,7 +23,7 @@ use Illuminate\Validation\ValidationException;
  */
 class Requests
 {
-    public function __construct(private Tasks $tasks) {}
+    public function __construct(private Tasks $tasks, private Flow $flow) {}
 
     /**
      * Check the answers on the server: required fields, conditions, types and options.
@@ -157,8 +158,9 @@ class Requests
         }
         if ($project->request_status === 'new') {
             $project->update(['request_status' => 'active', 'status' => 'active', 'start_date' => $project->start_date ?? today_local()]);
-            if ($project->stage_key === $def->firstStage()) {
-                $this->setStage($project, $def->nextStage($project->stage_key) ?? $project->stage_key, $actor, notify: false);
+            // Forming the team completes the first stage (the request was looked at).
+            if ($this->flow->open($project)->contains('stage_key', $def->firstStage()) && ! $this->flow->gate($project, $this->flow->open($project)->firstWhere('stage_key', $def->firstStage()))) {
+                $this->flow->complete($project, $def->firstStage(), $actor);
             }
             History::record($project, 'request.status', ['to' => __('ui.request.statuses.active')], null, $actor);
             $this->tellRequester($project, 'status', $actor);
@@ -167,22 +169,37 @@ class Requests
         return $added;
     }
 
-    public function setStage(Project $project, string $stageKey, User $actor, bool $notify = true): void
+    /** The coordinator moves the request to a stage by hand (closes whatever is open). */
+    public function setStage(Project $project, string $stageKey, User $actor, bool $notify = true, ?string $note = null): void
     {
         $def = $project->definition();
         abort_unless($def->stage($stageKey), 422);
-        if ($project->stage_key === $stageKey) {
+        $open = $this->flow->open($project);
+        if ($open->count() === 1 && $open->first()->stage_key === $stageKey) {
             return;
         }
-        DB::transaction(function () use ($project, $stageKey, $actor) {
-            ProjectStage::where('project_id', $project->id)->whereNull('left_at')->update(['left_at' => now()]);
-            ProjectStage::create(['project_id' => $project->id, 'stage_key' => $stageKey, 'user_id' => $actor->id, 'entered_at' => now()]);
-            $project->update(['stage_key' => $stageKey]);
-        });
-        History::record($project, 'request.stage', ['to' => loc($def->stage($stageKey)['name'])], null, $actor);
+        $this->flow->jump($project, $stageKey, $actor, $note);
         if ($notify) {
             $this->tellRequester($project, 'stage', $actor);
         }
+    }
+
+    /**
+     * Complete an open stage and let the flow open what follows (skips, parallel branches,
+     * routes by decision). A gate that does not pass needs a reason ($override).
+     */
+    public function completeStage(Project $project, string $stageKey, User $actor, ?string $override = null): string
+    {
+        $before = $project->stage_key;
+        $result = $this->flow->complete($project, $stageKey, $actor, $override);
+        $project->refresh();
+        if ($result === 'close') {
+            $this->close($project, 'rejected', $actor, $project->decision_note);
+        } elseif ($result === 'continue' && $project->stage_key !== $before) {
+            $this->tellRequester($project, 'stage', $actor);
+        }
+
+        return $result;
     }
 
     public function decide(Project $project, string $decision, ?string $note, User $actor): void
@@ -191,6 +208,7 @@ class Requests
         $d = $def->decision($decision);
         abort_unless($d, 422);
         $project->update(['decision' => $decision, 'decision_note' => $note]);
+        $this->flow->recordDecision($project, $decision);
         History::record($project, 'request.decision', ['decision' => loc($d['label']), 'note' => (string) $note], null, $actor);
         if ($d['rejects']) {
             $this->close($project, 'rejected', $actor, $note);
@@ -221,10 +239,11 @@ class Requests
     {
         abort_unless(in_array($status, ['done', 'rejected'], true), 422);
         $def = $project->definition();
-        if ($status === 'done' && $project->stage_key !== $def->lastStage()) {
+        // Simple (one-after-another) processes end on their last stage, as the design record expects.
+        if ($status === 'done' && ! $def->hasFlow() && $project->stage_key !== $def->lastStage()) {
             $this->setStage($project, $def->lastStage(), $actor, notify: false);
         }
-        ProjectStage::where('project_id', $project->id)->whereNull('left_at')->update(['left_at' => now()]);
+        $this->flow->closeAll($project);
         $project->update([
             'request_status' => $status,
             'status' => $status === 'done' ? 'done' : 'cancelled',

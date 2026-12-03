@@ -48,6 +48,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/requests/{process}/export.xlsx', [RequestController::class, 'excel'])->name('requests.excel');
     Route::post('/request/{project:key}/team', [RequestController::class, 'team'])->name('requests.team');
     Route::post('/request/{project:key}/stage', [RequestController::class, 'stage'])->name('requests.stage');
+    Route::post('/request/{project:key}/complete', [RequestController::class, 'complete'])->name('requests.complete');
     Route::post('/request/{project:key}/decision', [RequestController::class, 'decision'])->name('requests.decision');
     Route::post('/request/{project:key}/info', [RequestController::class, 'info'])->name('requests.info');
     Route::post('/request/{project:key}/reply', [RequestController::class, 'reply'])->name('requests.reply');

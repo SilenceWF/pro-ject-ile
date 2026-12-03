@@ -1,5 +1,6 @@
 import Sortable from 'sortablejs';
 import { send, toast } from './http';
+import { defaultNext, TERMINALS } from './flow-diagram';
 
 /**
  * Admin → Processes → builder. Edits the draft definition in the browser, saves it a moment after
@@ -84,7 +85,16 @@ export default ({ draft, rev, issues, published, departments, urls, messages, op
             name: tx(s.name),
             fields: (s.fields || []).map((f) => this.shapeField(f)),
         }));
-        d.stages = (d.stages || []).map((s) => ({ _id: uid(), key: s.key ?? '', name: tx(s.name), ref: tx(s.ref), owners: [...(s.owners || [])] }));
+        d.stages = (d.stages || []).map((s) => {
+            const out = { _id: uid(), key: s.key ?? '', name: tx(s.name), ref: tx(s.ref), owners: [...(s.owners || [])] };
+            if (s.when) out.when = { field: s.when.field ?? '', in: s.when.in ?? null, not: s.when.not ?? null };
+            if (s.next && s.next.length) out.next = [...s.next];
+            if (s.join) out.join = true;
+            if (s.requires) out.requires = { decision: !!s.requires.decision, tasks_done: [...(s.requires.tasks_done || [])] };
+            if (s.routes && Object.keys(s.routes).length) out.routes = { ...s.routes };
+            return out;
+        });
+        d.layout = d.layout && typeof d.layout === 'object' && !Array.isArray(d.layout) ? d.layout : null;
         d.decisions = (d.decisions || ['accepted', 'accepted_with_changes', 'rejected']).map((x) =>
             typeof x === 'string' ? { _id: uid(), key: x, label: tx(messages.decisions[x] ?? x), rejects: x === 'rejected' } : { _id: uid(), key: x.key, label: tx(x.label), rejects: !!x.rejects },
         );
@@ -373,11 +383,115 @@ export default ({ draft, rev, issues, published, departments, urls, messages, op
         return this.sel && this.sel.stage !== undefined ? this.d.stages[this.sel.stage] : null;
     },
     stageNameChanged(s) {
-        if (s._new) s.key = this.stageKey(slug(s.name.el || s.name.en, 40) || 'stage', s);
+        if (!s._new) return;
+        const old = s.key;
+        s.key = this.stageKey(slug(s.name.el || s.name.en, 40) || 'stage', s);
+        if (old === s.key) return;
+        for (const o of this.d.stages) {
+            if (o.next) o.next = o.next.map((k) => (k === old ? s.key : k));
+            if (o.routes) for (const [dk, t] of Object.entries(o.routes)) if (t === old) o.routes[dk] = s.key;
+        }
+        if (this.d.layout && this.d.layout[old]) {
+            this.d.layout[s.key] = this.d.layout[old];
+            delete this.d.layout[old];
+        }
     },
     removeStage(i) {
+        const key = this.d.stages[i].key;
+        // Arrows into the removed stage now point where it pointed.
+        const after = defaultNext(this.d.stages, i);
+        for (const s of this.d.stages) {
+            if (s.next) s.next = [...new Set(s.next.flatMap((k) => (k === key ? after : [k])))].filter((k) => k !== s.key);
+            if (s.routes) for (const [dk, t] of Object.entries(s.routes)) if (t === key) delete s.routes[dk];
+        }
+        if (this.d.layout) delete this.d.layout[key];
         this.d.stages.splice(i, 1);
         this.sel = null;
+    },
+
+    // ── Flow (diagram) ──────────────────────────────────────────────────────
+    flowSource() {
+        const stages = this.d.stages.map((s, i) => ({ ...s, _issue: this.issuesAt('stages.' + i).length > 0 }));
+        return { stages, layout: this.d.layout, decisions: this.d.decisions };
+    },
+    flowChange(change) {
+        if (change.layout) this.d.layout = change.layout;
+        if (change.connect) {
+            const [from, to] = change.connect;
+            const i = this.d.stages.findIndex((s) => s.key === from);
+            if (i === -1 || from === to) return;
+            const s = this.d.stages[i];
+            const next = s.next && s.next.length ? [...s.next] : defaultNext(this.d.stages, i);
+            if (!next.includes(to)) next.push(to);
+            s.next = next;
+            this.sel = { stage: i };
+        }
+    },
+    flowSelect(sel) {
+        if (!sel) this.sel = null;
+        else if (sel.type === 'stage') this.sel = { stage: this.d.stages.findIndex((s) => s.key === sel.key) };
+        else if (sel.type === 'edge') this.sel = { edge: sel.edge };
+        else this.sel = null;
+    },
+    nextOf(i) {
+        return defaultNext(this.d.stages, i);
+    },
+    targets(except) {
+        return [...this.d.stages.filter((s) => s.key !== except).map((s) => ({ key: s.key, label: this.tr(s.name) || s.key })), ...TERMINALS.map((t) => ({ key: t, label: messages.terminals[t] }))];
+    },
+    toggleNext(i, key) {
+        const s = this.d.stages[i];
+        const next = s.next && s.next.length ? [...s.next] : [...this.nextOf(i)];
+        const at = next.indexOf(key);
+        if (at === -1) next.push(key);
+        else if (next.length > 1) next.splice(at, 1);
+        else return toast(messages.oneNext);
+        s.next = next;
+    },
+    resetNext(i) {
+        delete this.d.stages[i].next;
+    },
+    setRoute(s, decision, target) {
+        s.routes = { ...(s.routes || {}) };
+        if (target) s.routes[decision] = target;
+        else delete s.routes[decision];
+        if (!Object.keys(s.routes).length) delete s.routes;
+    },
+    removeEdge(e) {
+        const i = this.d.stages.findIndex((s) => s.key === e.from);
+        if (i === -1) return;
+        const s = this.d.stages[i];
+        if (e.kind === 'route') this.setRoute(s, e.decision, '');
+        else {
+            const next = (s.next && s.next.length ? [...s.next] : [...this.nextOf(i)]).filter((k) => k !== e.to);
+            if (!next.length) return toast(messages.oneNext);
+            s.next = next;
+        }
+        this.sel = null;
+    },
+    edgeToRoute(e, decision) {
+        const s = this.d.stages.find((x) => x.key === e.from);
+        if (!s || !decision) return;
+        this.removeEdge(e);
+        this.setRoute(s, decision, e.to);
+        this.sel = { stage: this.d.stages.indexOf(s) };
+    },
+    toggleGate(s, kind, value = null) {
+        s.requires = { decision: !!s.requires?.decision, tasks_done: [...(s.requires?.tasks_done || [])] };
+        if (kind === 'decision') s.requires.decision = !s.requires.decision;
+        else {
+            const at = s.requires.tasks_done.indexOf(value);
+            at === -1 ? s.requires.tasks_done.push(value) : s.requires.tasks_done.splice(at, 1);
+        }
+        if (!s.requires.decision && !s.requires.tasks_done.length) delete s.requires;
+    },
+    choiceFields() {
+        return this.allFields.map((x) => x.f).filter((f) => ['choice', 'multi'].includes(f.type));
+    },
+    toggleStageWhen(s, on) {
+        const src = this.choiceFields()[0];
+        if (on && src) s.when = { field: src.key, in: [], not: null };
+        else delete s.when;
     },
     toggleOwner(s, key) {
         const i = s.owners.indexOf(key);
@@ -387,6 +501,11 @@ export default ({ draft, rev, issues, published, departments, urls, messages, op
     // ── Decisions and record ────────────────────────────────────────────────
     addDecision() {
         this.d.decisions.push({ _id: uid(), _new: true, key: '', label: { el: '', en: '' }, rejects: false });
+    },
+    removeDecision(i) {
+        const key = this.d.decisions[i].key;
+        for (const s of this.d.stages) if (s.routes && s.routes[key]) this.setRoute(s, key, '');
+        this.d.decisions.splice(i, 1);
     },
     decisionChanged(x) {
         if (!x._new) return;

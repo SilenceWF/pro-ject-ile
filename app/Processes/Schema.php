@@ -88,7 +88,28 @@ class Schema
                     $this->error("stages.$i", 'unknown_owner', ['stage' => $skey, 'owner' => $o]);
                 }
             }
-            $stages[] = ['key' => $skey, 'name' => $this->text($s['name'] ?? ''), 'ref' => $this->text($s['ref'] ?? null), 'owners' => array_values(array_unique((array) ($s['owners'] ?? [])))];
+            $stage = ['key' => $skey, 'name' => $this->text($s['name'] ?? ''), 'ref' => $this->text($s['ref'] ?? null), 'owners' => array_values(array_unique((array) ($s['owners'] ?? [])))];
+            // Flow (all optional): skip by answers, explicit next stages, join, gates, routes by decision.
+            if (! empty($s['when'])) {
+                $w = (array) $s['when'];
+                $in = isset($w['in']) ? array_values(array_map('strval', (array) $w['in'])) : null;
+                $not = isset($w['not']) ? array_values(array_map('strval', (array) $w['not'])) : null;
+                $stage['when'] = ['field' => (string) ($w['field'] ?? ''), 'in' => $in ?: null, 'not' => $not ?: null];
+            }
+            if (isset($s['next']) && $s['next'] !== null && $s['next'] !== []) {
+                $stage['next'] = array_values(array_unique(array_map('strval', (array) $s['next'])));
+            }
+            if (! empty($s['join'])) {
+                $stage['join'] = true;
+            }
+            $req = (array) ($s['requires'] ?? []);
+            if (! empty($req['decision']) || ! empty($req['tasks_done'])) {
+                $stage['requires'] = array_filter(['decision' => (bool) ($req['decision'] ?? false), 'tasks_done' => array_values(array_unique(array_map('strval', (array) ($req['tasks_done'] ?? []))))]);
+            }
+            if (! empty($s['routes']) && is_array($s['routes'])) {
+                $stage['routes'] = array_map('strval', $s['routes']);
+            }
+            $stages[] = $stage;
         }
         if (count($stages) < 2) {
             $this->error('stages', 'two_stages');
@@ -158,6 +179,14 @@ class Schema
             $this->error('title_field', 'title_field');
         }
 
+        $this->flow($stages, $decisions, $seen, $deptKeys);
+        $layout = [];
+        foreach ((array) ($d['layout'] ?? []) as $k => $xy) {
+            if (in_array((string) $k, array_column($stages, 'key'), true) && is_array($xy) && count($xy) === 2) {
+                $layout[(string) $k] = [(int) round((float) $xy[0]), (int) round((float) $xy[1])];
+            }
+        }
+
         $color = strtoupper((string) ($d['color'] ?? '#F08A24'));
         if (! preg_match('/^#[0-9A-F]{6}$/', $color)) {
             $this->error('color', 'color');
@@ -174,6 +203,7 @@ class Schema
             'attachments' => (bool) ($d['attachments'] ?? true),
             'departments' => $depts,
             'stages' => $stages,
+            'layout' => $layout ?: null,
             'decisions' => $decisions,
             'steps' => $steps,
             'record' => [
@@ -188,6 +218,61 @@ class Schema
     public function issues(): array
     {
         return $this->issues;
+    }
+
+    /**
+     * The stage graph: targets exist, routes name real decisions, conditions point at choice
+     * fields, gates at process departments; every stage is reachable and can reach the end.
+     */
+    private function flow(array $stages, array $decisions, array $fields, array $deptKeys): void
+    {
+        $keys = array_column($stages, 'key');
+        if (! $keys) {
+            return;
+        }
+        $targets = fn ($t) => in_array($t, $keys, true) || in_array($t, Definition::TERMINALS, true);
+        $decisionKeys = array_column($decisions, 'key');
+        foreach ($stages as $i => $s) {
+            $path = "stages.$i";
+            foreach ($s['next'] ?? [] as $t) {
+                if (! $targets($t)) {
+                    $this->error($path, 'stage_target', ['stage' => $s['key'], 'target' => $t]);
+                }
+            }
+            foreach ($s['routes'] ?? [] as $dk => $t) {
+                if (! in_array($dk, $decisionKeys, true)) {
+                    $this->error($path, 'route_decision', ['stage' => $s['key'], 'decision' => $dk]);
+                }
+                if (! $targets($t)) {
+                    $this->error($path, 'stage_target', ['stage' => $s['key'], 'target' => $t]);
+                }
+            }
+            foreach ($s['requires']['tasks_done'] ?? [] as $dk) {
+                if (! in_array($dk, $deptKeys, true)) {
+                    $this->error($path, 'gate_department', ['stage' => $s['key'], 'department' => $dk]);
+                }
+            }
+            if (isset($s['when'])) {
+                if ($i === 0) {
+                    $this->error($path, 'first_when');
+                }
+                $source = $fields[$s['when']['field']] ?? null;
+                if (! $source || ! in_array($source['type'], ['choice', 'multi'], true)) {
+                    $this->error($path, 'stage_when', ['stage' => $s['key'], 'field' => $s['when']['field']]);
+                } elseif (! $s['when']['in'] && ! $s['when']['not']) {
+                    $this->error($path, 'when_values', ['field' => $s['key']]);
+                }
+            }
+        }
+        $def = new Definition(['stages' => $stages]);
+        $reached = $def->reachableFrom($keys[0]);
+        foreach ($stages as $i => $s) {
+            if (! in_array($s['key'], $reached, true)) {
+                $this->error("stages.$i", 'stage_unreachable', ['stage' => $s['key']]);
+            } elseif (! array_intersect($def->reachableFrom($s['key']), Definition::TERMINALS)) {
+                $this->error("stages.$i", 'stage_dead_end', ['stage' => $s['key']]);
+            }
+        }
     }
 
     private function field(mixed $f, string $path, string $at, array $deptKeys): array

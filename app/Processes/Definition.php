@@ -7,6 +7,9 @@ use Illuminate\Support\Arr;
 /** A read-only view of one normalised process definition (see Schema). */
 class Definition
 {
+    /** Where a flow can finish: 'end' (ready to close as done) or 'close' (closed as rejected). */
+    public const TERMINALS = ['end', 'close'];
+
     public function __construct(public readonly array $d) {}
 
     public function key(): string
@@ -182,5 +185,84 @@ class Definition
             'date' => local_date($value),
             default => (string) $value,
         };
+    }
+
+    // ── Flow ────────────────────────────────────────────────────────────────
+
+    /** Does the definition use any flow feature (else stages are simply one after another)? */
+    public function hasFlow(): bool
+    {
+        foreach ($this->d['stages'] as $s) {
+            if (isset($s['when']) || isset($s['next']) || isset($s['routes']) || isset($s['requires']) || ! empty($s['join'])) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** The stages that follow by default: 'next', or else the next one in the list (or the end). */
+    public function defaultNext(string $key): array
+    {
+        $stage = $this->stage($key);
+        if (! empty($stage['next'])) {
+            return $stage['next'];
+        }
+        $keys = array_column($this->d['stages'], 'key');
+        $i = array_search($key, $keys, true);
+
+        return [$keys[$i + 1] ?? 'end'];
+    }
+
+    /** Where a stage goes when completed, given the decision recorded in it. */
+    public function successors(string $key, ?string $decision = null): array
+    {
+        $routes = $this->stage($key)['routes'] ?? [];
+
+        return $decision !== null && isset($routes[$decision]) ? [$routes[$decision]] : $this->defaultNext($key);
+    }
+
+    /** Every edge out of a stage, whatever the decision (for drawing and checking). */
+    public function edges(string $key): array
+    {
+        return array_values(array_unique(array_merge($this->defaultNext($key), array_values($this->stage($key)['routes'] ?? []))));
+    }
+
+    /** Stage keys and terminals reachable from a stage (the stage itself included). */
+    public function reachableFrom(string $key): array
+    {
+        $seen = [];
+        $queue = [$key];
+        while ($queue) {
+            $k = array_shift($queue);
+            if (in_array($k, $seen, true)) {
+                continue;
+            }
+            $seen[] = $k;
+            if (! in_array($k, self::TERMINALS, true) && $this->stage($k)) {
+                array_push($queue, ...$this->edges($k));
+            }
+        }
+
+        return $seen;
+    }
+
+    public function canReach(string $from, string $to): bool
+    {
+        return in_array($to, $this->reachableFrom($from), true);
+    }
+
+    /** Is a stage needed, given the answers? (no condition = always) */
+    public function stageApplies(string $key, array $data): bool
+    {
+        $stage = $this->stage($key);
+
+        return ! isset($stage['when']) || $this->applies(['when' => $stage['when']], $data);
+    }
+
+    /** Saved diagram positions: key => [x, y]. */
+    public function layout(): array
+    {
+        return (array) ($this->d['layout'] ?? []);
     }
 }

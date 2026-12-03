@@ -33,11 +33,32 @@ departments:
     tasks:
       - { el: "Παλετοποίηση & αποστολή", en: "Palletising and shipping" }
 
+# The flow shows every kind of branch (docs/PACK_GUIDE.md → Flow):
+# - after Review, Costing and Packaging run in parallel;
+# - Packaging only when the product is new (otherwise "Not required");
+# - Costing needs procurement's tasks done;
+# - Decision waits for both branches (join), needs a recorded decision and routes by it.
 stages:
   - { key: request, name: { el: "Αίτημα", en: "Request" }, owners: [sales] }
-  - { key: review, name: { el: "Αξιολόγηση", en: "Review" }, owners: [coordinator, rnd] }
-  - { key: costing, name: { el: "Κοστολόγηση", en: "Costing" }, owners: [procurement] }
-  - { key: decision, name: { el: "Απόφαση", en: "Decision" }, owners: [coordinator] }
+  - key: review
+    name: { el: "Αξιολόγηση", en: "Review" }
+    owners: [coordinator, rnd]
+    next: [costing, packaging]
+  - key: costing
+    name: { el: "Κοστολόγηση", en: "Costing" }
+    owners: [procurement]
+    next: [decision]
+    requires: { tasks_done: [procurement] }
+  - key: packaging
+    name: { el: "Συσκευασία", en: "Packaging" }
+    owners: [quality]
+    when: { field: kind, in: [Νέο] }
+  - key: decision
+    name: { el: "Απόφαση", en: "Decision" }
+    owners: [coordinator]
+    join: true
+    requires: { decision: true }
+    routes: { accepted: sample, accepted_with_changes: costing, rejected: close }
   - { key: sample, name: { el: "Δείγμα", en: "Sample" }, owners: [rnd] }
   - { key: launch, name: { el: "Παραγωγή", en: "Production" }, owners: [production] }
 

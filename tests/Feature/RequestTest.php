@@ -185,9 +185,10 @@ class RequestTest extends TestCase
         $this->actingAs($manager)->post("/request/{$p->key}/close", ['status' => 'done'])->assertRedirect();
 
         $p->refresh();
-        $this->assertSame(['done', 'launch', 'accepted_with_changes'], [$p->request_status, $p->stage_key, $p->decision]);
+        // The demo process has a flow, so closing early keeps the stage it reached.
+        $this->assertSame(['done', 'decision', 'accepted_with_changes'], [$p->request_status, $p->stage_key, $p->decision]);
         $this->assertNotNull($p->archived_at);
-        $this->assertSame(['request', 'review', 'decision', 'launch'], $p->stageLog()->pluck('stage_key')->all());
+        $this->assertSame(['request', 'review', 'decision'], $p->stageLog()->pluck('stage_key')->all());
         $this->assertTrue(AuditLog::where('action', 'request.decision')->exists());
 
         // Closed requests are read-only.

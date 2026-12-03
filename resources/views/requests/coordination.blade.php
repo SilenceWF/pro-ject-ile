@@ -72,7 +72,7 @@
                 @foreach ($active as $p)
                     <tr class="click" onclick="location.href='{{ route('projects.show', [$p, 'view' => 'request']) }}'">
                         <td data-l="{{ __('ui.request.number') }}"><a href="{{ route('projects.show', [$p, 'view' => 'request']) }}" class="font-bold hover:underline">{{ $p->title }}</a><div class="text-[13px] text-muted tabular-nums">{{ $p->key }}@if ($p->request_status === 'info') · <span class="text-warn">{{ __('ui.request.statuses.info') }}</span>@endif</div></td>
-                        <td data-l="{{ __('ui.request.stage') }}" class="text-sm">{{ $def->stageIndex($p->stage_key) + 1 }}. {{ loc($def->stage($p->stage_key)['name'] ?? null) }}</td>
+                        <td data-l="{{ __('ui.request.stage') }}" class="text-sm">{{ $def->stageIndex($p->stage_key) + 1 }}. {{ $p->stageNames() }}</td>
                         @foreach ($departments as $d)
                             @php($cell = $matrix[$p->id][$d->id])
                             <td data-l="{{ $d->label() }}" class="text-center">

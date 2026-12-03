@@ -181,3 +181,42 @@ Rules worth knowing:
   listed in `departments` (or the field says `all`).
 - Every step (submission, team, stage, decision, question, answer, closing) is in the request
   history and in the audit log.
+
+### Flow: skipped stages, routes, gates, parallel stages
+
+By default stages run one after another. Optional keys on a stage turn the list into a flow. In
+the builder, the *Stages* tab is a diagram: drag the boxes, drag from a stage's ● onto another
+stage (or *End* / *Rejection*) to add an arrow, click a box or an arrow for its settings.
+
+```yaml
+stages:
+  - key: review
+    name: { el: "Αξιολόγηση", en: "Review" }
+    next: [costing, packaging]          # two or more = parallel stages (default: the next in the list)
+  - key: costing
+    name: { el: "Κοστολόγηση", en: "Costing" }
+    next: [decision]
+    requires: { tasks_done: [procurement] }   # gate: the department's tasks must be done
+  - key: packaging
+    name: { el: "Συσκευασία", en: "Packaging" }
+    when: { field: kind, in: [Νέο] }    # otherwise "Not required" and the flow moves on
+  - key: decision
+    name: { el: "Απόφαση", en: "Decision" }
+    join: true                          # waits for every parallel branch that leads here
+    requires: { decision: true }        # gate: a decision must be recorded
+    routes: { accepted: sample, accepted_with_changes: costing, rejected: close }
+layout: { review: [40, 80] }            # box positions in the diagram (written by the builder)
+```
+
+- `next` and `routes` point at stage keys, `end` (the request is ready to close) or `close`
+  (rejection). Loops back are allowed.
+- `when` uses a choice or multi field of the form, like the conditions on fields. The first stage
+  cannot have one.
+- A gate blocks *Complete stage* until it is met. The coordinator can go ahead anyway with a
+  reason, which is kept in the history, the audit log and the design record.
+- The coordinator completes each open stage; the request goes where the decision and the arrows
+  say. *Jump to a stage* (under *More actions*) closes every open stage and opens the chosen one.
+- The members of a stage's owner departments who are in the team are notified when it opens.
+- The checks refuse a stage that can never be reached, a stage that never leads to the end, and
+  arrows to unknown stages or decisions.
+- A process without these keys behaves exactly as before.

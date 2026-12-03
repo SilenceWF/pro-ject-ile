@@ -31,5 +31,12 @@ return [
         'option_duplicate' => "field ':field': option ':value' appears twice.",
         'options' => "field ':field': a :type field needs 'options'.",
         'field_department' => "field ':field': department ':department' is not one of the process departments.",
+        'stage_target' => "stage ':stage': ':target' is not a stage (or 'end' / 'close').",
+        'route_decision' => "stage ':stage': routes name the decision ':decision', which does not exist.",
+        'gate_department' => "stage ':stage': department ':department' is not one of the process departments.",
+        'first_when' => "the first stage cannot have a 'when' condition.",
+        'stage_when' => "stage ':stage': 'when' refers to ':field', which is not a choice field of the form.",
+        'stage_unreachable' => "stage ':stage' can never be reached from the first stage.",
+        'stage_dead_end' => "stage ':stage' never leads to the end.",
     ],
 ];

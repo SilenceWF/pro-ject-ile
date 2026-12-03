@@ -9,7 +9,7 @@
                 <div class="flex items-center gap-1.5">
                     <input x-model="x.label.el" @input="decisionChanged(x)" class="field min-h-10 min-w-0 flex-1 text-[15px] font-semibold" placeholder="{{ __('admin.builder.decision') }}" aria-label="{{ __('admin.builder.decision') }} (ΕΛ)">
                     <input x-model="x.label.en" @input="decisionChanged(x)" class="field min-h-10 min-w-0 flex-1 text-sm" placeholder="English" aria-label="{{ __('admin.builder.decision') }} (EN)">
-                    <button type="button" class="icon-btn shrink-0 hover:!text-bad" @click="d.decisions.splice(xi, 1)" aria-label="{{ __('admin.builder.remove') }}">{!! icon_svg('x', 'size-4') !!}</button>
+                    <button type="button" class="icon-btn shrink-0 hover:!text-bad" @click="removeDecision(xi)" aria-label="{{ __('admin.builder.remove') }}">{!! icon_svg('x', 'size-4') !!}</button>
                 </div>
                 <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
                     <label class="flex items-center gap-2"><input type="checkbox" x-model="x.rejects" :disabled="x.key === 'rejected'" class="size-4 accent-[var(--brand)]">{{ __('admin.builder.rejects') }}</label>
