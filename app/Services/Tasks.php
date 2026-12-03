@@ -106,10 +106,13 @@ class Tasks
         if ($task->assignee && $task->assignee->id !== $actor->id && $task->assignee->is_active) {
             $task->assignee->notify(new TaskAssigned($task, $actor));
         } elseif (! $task->assignee_id && $task->department) {
+            // With a team mailbox, one email goes there (in the company language) and members get
+            // the in-app notice; otherwise each member gets an email in their own language.
+            $mailbox = $task->department->notify_email;
             $people = $task->department->users()->where('is_active', true)->where('users.id', '!=', $actor->id)->get();
-            Notification::send($people, new TaskAssigned($task, $actor, viaMail: false));
-            if ($addresses = $task->department->notifyAddresses()) {
-                Notification::route('mail', $addresses)->notify(new TaskAssigned($task, $actor));
+            Notification::send($people, new TaskAssigned($task, $actor, viaMail: ! $mailbox));
+            if ($mailbox) {
+                Notification::route('mail', $mailbox)->notify((new TaskAssigned($task, $actor))->locale((string) setting('default_locale', config('app.locale'))));
             }
         }
     }

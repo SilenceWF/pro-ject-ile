@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Mail\TestMail;
 use App\Packs\PackException;
 use App\Packs\PackLoader;
 use App\Services\Audit;
@@ -122,8 +123,7 @@ class SettingsController extends Controller
         }
 
         try {
-            Mail::raw(__('admin.mail.test_body', ['company' => setting('company.name'), 'url' => url('/'), 'date' => local_dt(now())]),
-                fn ($m) => $m->to($to)->subject(__('admin.mail.test_subject', ['company' => setting('company.name')])));
+            Mail::to($to)->send(new TestMail($request->user(), (string) $mail->from()));
         } catch (Throwable $e) {
             report($e);
             Audit::log('mail.test_failed', $request->user(), ['error' => mb_substr($e->getMessage(), 0, 300)]);

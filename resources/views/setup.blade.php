@@ -3,7 +3,7 @@
 @section('content')
 <div class="mx-auto max-w-2xl">
     <div class="card !p-8 sm:!p-10">
-        <p class="eyebrow">{{ config('app.name') }}</p>
+        <p class="eyebrow">{{ config('app.product') }}</p>
         <h1 class="mt-2 text-4xl">{{ __('pack.setup.title') }}</h1>
         <p class="mt-3 text-lg text-muted">{{ __('pack.setup.lead') }}</p>
         <div class="mt-6">@include('partials.flash')</div>

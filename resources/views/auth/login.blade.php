@@ -3,7 +3,7 @@
 @section('content')
 <div class="grid items-center gap-10 lg:grid-cols-2">
     <div class="text-white">
-        <p class="eyebrow !text-brand">{{ setting('company.name', config('app.name')) }}</p>
+        <p class="eyebrow !text-brand">{{ setting('company.name', config('app.product')) }}</p>
         <h1 class="mt-4 text-5xl leading-[1.05] sm:text-6xl">{{ __('ui.auth.hero') }}</h1>
         <p class="mt-6 max-w-md text-lg text-white/70">{{ __('ui.auth.lead') }}</p>
         <ul class="mt-8 space-y-3 text-lg font-bold">

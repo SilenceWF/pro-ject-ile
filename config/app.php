@@ -15,6 +15,9 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    // The product name shown in emails and on the setup page (the repository is "pro-ject-ile").
+    'product' => 'ProJectIle',
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

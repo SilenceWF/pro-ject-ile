@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-class User extends Authenticatable
+class User extends Authenticatable implements HasLocalePreference
 {
     use HasFactory, Notifiable;
 
@@ -81,5 +82,11 @@ class User extends Authenticatable
         $last = count($parts) > 1 ? mb_substr(end($parts), 0, 1) : '';
 
         return mb_strtoupper($first.$last);
+    }
+
+    /** Emails are written in the language the person chose, else the company default. */
+    public function preferredLocale(): string
+    {
+        return $this->locale ?: (string) setting('default_locale', config('app.locale'));
     }
 }

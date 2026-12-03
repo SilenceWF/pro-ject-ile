@@ -65,8 +65,6 @@ return [
         'missing' => 'Missing .env settings: :keys',
         'enabled' => 'Email sending turned on.', 'disabled' => 'Email sending turned off.',
         'no_own_email' => 'Your account has no email address to receive the test.',
-        'test_subject' => 'Test email – :company',
-        'test_body' => "If you are reading this, the :company project platform sends email correctly.\n\n:url\n:date",
         'test_ok' => 'Test email sent to :to. Check your inbox (and junk folder).',
         'errors' => [
             'no_from' => 'No sender is set (MAIL_FROM_ADDRESS).',

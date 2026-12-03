@@ -37,6 +37,34 @@ class RequestUpdate extends AppNotification
         return $this->text;
     }
 
+    protected function mail(object $notifiable): array
+    {
+        $project = $this->project;
+        $def = $project->definition();
+        $params = $this->params();
+        $toCoordinator = in_array($this->event, ['submitted', 'reply'], true);
+
+        return [
+            'label' => __('ui.mail.request.'.$this->event),
+            'title' => $project->title,
+            'code' => $project->key,
+            'intro' => __('ui.notifications.'.$this->kind(), $params),
+            'facts' => [
+                $this->fact(__('ui.mail.facts.request'), $project->key, true),
+                $this->fact(__('ui.mail.facts.process'), $def?->name()),
+                $this->fact(__('ui.mail.facts.stage'), in_array($project->request_status, ['new', 'done', 'rejected'], true) ? null : $project->stageNames()),
+                $this->fact(__('ui.mail.facts.status'), __('ui.request.statuses.'.$project->request_status)),
+                $this->fact(__('ui.mail.facts.requester'), $toCoordinator ? $project->requester?->name : null),
+            ],
+            'button' => __('ui.mail.open_request'),
+            'reason' => match (true) {
+                $this->event === 'stage_opened' => __('ui.mail.reason.stage', ['stage' => $params['stage']]),
+                $toCoordinator => __('ui.mail.reason.coordinator', ['process' => $def?->name() ?? '']),
+                default => __('ui.mail.reason.requester'),
+            },
+        ];
+    }
+
     protected function url(): string
     {
         return route('projects.show', [$this->project, 'view' => 'request']);

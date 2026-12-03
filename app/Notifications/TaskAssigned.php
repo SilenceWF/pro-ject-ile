@@ -29,6 +29,30 @@ class TaskAssigned extends AppNotification
         ];
     }
 
+    protected function mail(object $notifiable): array
+    {
+        $task = $this->task;
+        $department = $task->department?->label();
+        $forDepartment = ! $task->assignee_id && $department;
+
+        return [
+            'label' => __('ui.mail.task_new'),
+            'eyebrow' => $forDepartment ? __('ui.mail.task_new').' · '.$department : __('ui.mail.task_new'),
+            'title' => $task->title,
+            'code' => $task->code(),
+            'intro' => $forDepartment
+                ? __('ui.mail.task_new_department_intro', ['actor' => $this->actor->name, 'department' => $department])
+                : __('ui.mail.task_new_intro', ['actor' => $this->actor->name]),
+            'facts' => $this->taskFacts($task),
+            'button' => __('ui.mail.open_task'),
+            'reason' => match (true) {
+                ! $forDepartment => __('ui.mail.reason.assigned'),
+                $notifiable instanceof User => __('ui.mail.reason.department', ['department' => $department]),
+                default => __('ui.mail.reason.department_mailbox', ['department' => $department]),
+            },
+        ];
+    }
+
     protected function url(): string
     {
         return route('tasks.show', $this->task);

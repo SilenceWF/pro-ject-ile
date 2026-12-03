@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Models\User;
+use App\Support\MailBrand;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -16,12 +17,12 @@ class DailyDigest extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: __('ui.digest.subject', ['count' => $this->digest['count']]).' · '.setting('company.name'));
+        return new Envelope(subject: __('ui.mail.digest').': '.__('ui.digest.subject', ['count' => $this->digest['count']]));
     }
 
     public function content(): Content
     {
-        return new Content(html: 'emails.digest', text: 'emails.plain', with: ['text' => $this->plainText()]);
+        return new Content(html: 'emails.digest', text: 'emails.plain', with: ['text' => $this->plainText(), 'brand' => app(MailBrand::class)->data()]);
     }
 
     /** Plain-text part built in PHP: Blade would collapse the blank lines. */
@@ -53,6 +54,10 @@ class DailyDigest extends Mailable
             $lines[] = '';
         }
         $lines[] = url('/');
+        $lines[] = '';
+        $lines[] = '--';
+        $lines[] = __('ui.mail.reason.digest');
+        $lines[] = __('ui.mail.automatic', ['product' => config('app.product'), 'company' => setting('company.name')]);
 
         return implode("\n", $lines);
     }
