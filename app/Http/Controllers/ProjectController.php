@@ -9,6 +9,7 @@ use App\Models\Task;
 use App\Models\User;
 use App\Processes\RequestView;
 use App\Services\History;
+use App\Services\TimeTracking;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +18,7 @@ use Illuminate\Validation\Rule;
 
 class ProjectController extends Controller
 {
-    public const VIEWS = ['request', 'list', 'board', 'gantt', 'calendar', 'activity'];
+    public const VIEWS = ['request', 'list', 'board', 'gantt', 'calendar', 'activity', 'time'];
 
     public function index(Request $request)
     {
@@ -100,6 +101,7 @@ class ProjectController extends Controller
         $tasks = $project->tasks()->visibleIn($project, $user)
             ->with(['status', 'assignee', 'department', 'dependencies:id,number'])
             ->withCount(['subtasks', 'comments', 'attachments'])
+            ->withSum(['timeEntries as spent_minutes' => fn ($e) => $e->whereNotNull('minutes')], 'minutes')
             ->withCount(['checklist', 'checklist as checklist_done_count' => fn ($c) => $c->where('is_done', true)])
             ->when($filters['q'] !== '', fn ($t) => $t->where(fn ($t) => $t->where('title', 'like', '%'.$filters['q'].'%')->orWhere('number', ltrim(Str::after($filters['q'], $project->key.'-'), '#'))))
             ->when($filters['assignee'] === 'me', fn ($t) => $t->where('assignee_id', $user->id))
@@ -125,6 +127,7 @@ class ProjectController extends Controller
                 ->when($project->restrictsTasksFor($user), fn ($a) => $a->where(fn ($a) => $a->whereNull('task_id')->orWhereIn('task_id', $tasks->pluck('id')->all() ?: [0])))
                 ->paginate(50)->withQueryString()],
             'request' => ['request' => $this->requestData($project, $user, $tasks)],
+            'time' => $this->timeData($request, $project, $user),
             default => ['tasks' => $tasks, 'tree' => $this->tree($tasks, $filters['show_done'])],
         });
     }
@@ -319,5 +322,29 @@ class ProjectController extends Controller
         }
 
         return ['month' => $month, 'days' => $days, 'undated' => $tasks->filter(fn (Task $t) => ! $t->due_date && ! $t->isDone())->count()];
+    }
+
+    private function timeData(Request $request, Project $project, User $user): array
+    {
+        [$from, $to] = self::period($request);
+
+        return ['time' => app(TimeTracking::class)->projectSummary($project, $user, $from, $to), 'from' => $from, 'to' => $to,
+            'seesPeople' => TimeTracking::seesPeople($project, $user)];
+    }
+
+    /** The period of the time view: ?from=&to= (default: the whole project, i.e. the last 5 years). */
+    public static function period(Request $request): array
+    {
+        $parse = function (?string $v, Carbon $default) {
+            try {
+                return $v ? Carbon::createFromFormat('Y-m-d', $v)->startOfDay() : $default;
+            } catch (\Throwable) {
+                return $default;
+            }
+        };
+        $to = $parse($request->query('to'), today_local());
+        $from = $parse($request->query('from'), today_local()->subYears(5));
+
+        return $from->gt($to) ? [$to, $from] : [$from, $to];
     }
 }

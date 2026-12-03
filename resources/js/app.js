@@ -4,6 +4,8 @@ import board from './board';
 import gantt from './gantt';
 import requestForm from './request-form';
 import processBuilder, { slug } from './process-builder';
+import timer from './timer';
+import timesheet from './timesheet';
 
 Alpine.plugin(collapse);
 
@@ -65,6 +67,8 @@ Alpine.data('board', board);
 Alpine.data('gantt', gantt);
 Alpine.data('requestForm', requestForm);
 Alpine.data('processBuilder', processBuilder);
+Alpine.data('timer', timer);
+Alpine.data('timesheet', timesheet);
 window.processKeySlug = (text) => slug(text).replace(/_/g, '-');
 
 window.Alpine = Alpine;

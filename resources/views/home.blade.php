@@ -7,9 +7,14 @@
         <h1 class="mt-1 text-3xl sm:text-4xl">{{ __('ui.home.hello', ['name' => \Illuminate\Support\Str::before(auth()->user()->name, ' ')]) }}</h1>
         <p class="mt-2 max-w-2xl text-muted">{{ __('ui.home.lead') }}</p>
     </div>
-    @if (auth()->user()->canCreateProjects())
-        <a href="{{ route('projects.create') }}" class="btn-primary">{!! icon_svg('plus', 'size-5') !!}{{ __('ui.project.new') }}</a>
-    @endif
+    <div class="flex flex-wrap gap-2">
+        @if (\App\Services\TimeTracking::enabled())
+            <a href="{{ route('time.index') }}" class="btn">{!! icon_svg('timer', 'size-5') !!}{{ __('ui.time.my_time') }}</a>
+        @endif
+        @if (auth()->user()->canCreateProjects())
+            <a href="{{ route('projects.create') }}" class="btn-primary">{!! icon_svg('plus', 'size-5') !!}{{ __('ui.project.new') }}</a>
+        @endif
+    </div>
 </div>
 
 <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">

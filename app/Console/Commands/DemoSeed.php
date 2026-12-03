@@ -5,6 +5,8 @@ namespace App\Console\Commands;
 use App\Models\Department;
 use App\Models\Process;
 use App\Models\Project;
+use App\Models\Task;
+use App\Models\TimeEntry;
 use App\Models\User;
 use App\Services\Requests;
 use App\Services\Tasks;
@@ -113,6 +115,19 @@ class DemoSeed extends Command
             $a->update(['next_action' => 'Σύσκεψη ομάδας για κόστος υλικών', 'next_action_due' => $day(4)]);
             $requests->submit($process, $base + ['product' => 'Μείγμα ξηρών καρπών με cranberry', 'description' => 'Σακουλάκι 40 g για HORECA.',
                 'sample_date' => $day(30), 'priority' => 'Κανονική'], [], $u('sales'));
+        }
+
+        // Some logged time on the started tasks (a few hours a day over the last week).
+        foreach (Task::whereNotNull('assignee_id')->whereNotNull('start_date')->where('start_date', '<=', $day(0))->with('project')->get() as $i => $task) {
+            foreach ([1, 2, 4, 6] as $j => $ago) {
+                TimeEntry::create([
+                    'user_id' => $task->assignee_id, 'project_id' => $task->project_id, 'task_id' => $task->id, 'task_code' => $task->code(),
+                    'work_date' => $day(-$ago), 'minutes' => 30 * (1 + ($i + $j) % 5), 'source' => 'manual',
+                ]);
+            }
+            if ($task->estimate_hours === null) {
+                $task->update(['estimate_hours' => 2 + ($i % 4) * 2]);
+            }
         }
 
         $this->info('Sample projects created: GRA, ERP, BRC, plus two requests.');

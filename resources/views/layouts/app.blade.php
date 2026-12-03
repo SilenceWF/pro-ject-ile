@@ -23,6 +23,7 @@
             <a href="{{ route('home') }}" class="me-2 flex items-center">@include('partials.logo', ['size' => 'h-9'])</a>
 
             <div class="ms-auto flex items-center gap-2">
+                @include('partials.timer', ['timer' => app(\App\Services\TimeTracking::class)->running($me)])
                 <a href="{{ route('notifications.index') }}" class="relative inline-flex size-9 items-center justify-center rounded-xl bg-white/10 hover:bg-white/20" title="{{ __('ui.nav.notifications') }}" aria-label="{{ __('ui.nav.notifications') }}">
                     {!! icon_svg('bell', 'size-[18px]') !!}
                     @if ($unread)
@@ -42,6 +43,9 @@
                             <div class="truncate text-sm text-muted">{{ $me->email }}</div>
                             <div class="mt-1 text-xs font-bold text-muted">{{ __('ui.roles.'.$me->role) }}</div>
                         </div>
+                        @if (\App\Services\TimeTracking::enabled())
+                            <a href="{{ route('time.index') }}" class="flex w-full items-center gap-2 rounded-xl px-3 py-2 font-semibold hover:bg-soft">{!! icon_svg('timer', 'size-4') !!}{{ __('ui.time.my_time') }}</a>
+                        @endif
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
                             <button class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-start font-semibold hover:bg-soft">{!! icon_svg('log-out', 'size-4') !!}{{ __('ui.nav.logout') }}</button>

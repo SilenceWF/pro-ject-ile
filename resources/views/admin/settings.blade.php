@@ -56,6 +56,20 @@
         <p class="hint">{{ __('admin.digest.hint') }}</p>
     </section>
 
+    {{-- Time tracking --}}
+    <section class="card">
+        <h2 class="text-xl">{{ __('admin.time.title') }}</h2>
+        <p class="mt-1 text-muted">{{ __('admin.time.lead') }}</p>
+        <form method="POST" action="{{ route('admin.settings.time') }}" class="mt-4 flex flex-wrap items-end gap-3">
+            @csrf
+            <label class="flex min-h-11 items-center gap-2 font-semibold"><input type="hidden" name="enabled" value="0"><input type="checkbox" name="enabled" value="1" class="size-4 accent-[var(--brand)]" @checked(setting('time.enabled', true))>{{ __('admin.time.enabled') }}</label>
+            <div><label class="label" for="lock_days">{{ __('admin.time.lock_days') }}</label><input class="field w-28" type="number" min="0" max="365" id="lock_days" name="lock_days" value="{{ setting('time.lock_days', 14) }}"></div>
+            <div><label class="label" for="max_timer_hours">{{ __('admin.time.max_timer') }}</label><input class="field w-28" type="number" min="1" max="24" id="max_timer_hours" name="max_timer_hours" value="{{ setting('time.max_timer_hours', 12) }}"></div>
+            <button class="btn-dark btn-sm">{{ __('ui.save') }}</button>
+        </form>
+        <p class="hint">{{ __('admin.time.hint') }}</p>
+    </section>
+
     {{-- Microsoft 365 sync --}}
     <section class="card lg:col-span-2" id="entra">
         @php($last = $entra->lastRun())

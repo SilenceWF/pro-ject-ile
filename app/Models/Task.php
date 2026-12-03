@@ -78,6 +78,11 @@ class Task extends Model
         return $this->morphMany(Attachment::class, 'attachable')->latest();
     }
 
+    public function timeEntries(): HasMany
+    {
+        return $this->hasMany(TimeEntry::class);
+    }
+
     public function activities(): HasMany
     {
         return $this->hasMany(Activity::class)->latest('created_at')->latest('id');

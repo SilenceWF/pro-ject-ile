@@ -11,6 +11,7 @@ use App\Http\Controllers\RequestController;
 use App\Http\Controllers\SetupController;
 use App\Http\Controllers\StatusController;
 use App\Http\Controllers\TaskController;
+use App\Http\Controllers\TimeController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/brand/logo', [BrandController::class, 'logo'])->name('brand.logo');
@@ -74,6 +75,17 @@ Route::middleware('auth')->group(function () {
     Route::post('/projects/{project:key}/attachments', [TaskController::class, 'attachProject'])->name('projects.attachments.store');
 
     // Tasks
+    // Time tracking
+    Route::get('/time', [TimeController::class, 'sheet'])->name('time.index');
+    Route::put('/time/cell', [TimeController::class, 'cell'])->name('time.cell');
+    Route::get('/time/export.xlsx', [TimeController::class, 'export'])->name('time.export');
+    Route::post('/timer/stop', [TimeController::class, 'stop'])->name('time.stop');
+    Route::post('/tasks/{task}/timer', [TimeController::class, 'start'])->name('time.start');
+    Route::post('/tasks/{task}/time', [TimeController::class, 'store'])->name('time.store');
+    Route::patch('/time/{entry}', [TimeController::class, 'update'])->name('time.update');
+    Route::delete('/time/{entry}', [TimeController::class, 'destroy'])->name('time.destroy');
+    Route::get('/projects/{project:key}/time.xlsx', [ExportController::class, 'projectTime'])->name('projects.export.time');
+
     Route::post('/projects/{project:key}/tasks', [TaskController::class, 'store'])->name('tasks.store');
     Route::get('/tasks/{task}', [TaskController::class, 'show'])->name('tasks.show');
     Route::patch('/tasks/{task}', [TaskController::class, 'update'])->name('tasks.update');
@@ -97,6 +109,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/overview.xlsx', [ExportController::class, 'overview'])->name('export.overview');
 
         Route::middleware('role:admin')->group(function () {
+            Route::get('/time.xlsx', [ExportController::class, 'adminTime'])->name('export.time');
             Route::get('/users', [Admin\UserController::class, 'index'])->name('users.index');
             Route::get('/users/import', [Admin\ImportController::class, 'show'])->name('import');
             Route::post('/users/import', [Admin\ImportController::class, 'upload'])->name('import.upload');
@@ -136,6 +149,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/settings/mail', [Admin\SettingsController::class, 'mailToggle'])->name('settings.mail');
             Route::post('/settings/mail/test', [Admin\SettingsController::class, 'mailTest'])->name('settings.mail.test');
             Route::post('/settings/digest', [Admin\SettingsController::class, 'digest'])->name('settings.digest');
+            Route::post('/settings/time', [Admin\SettingsController::class, 'time'])->name('settings.time');
             Route::post('/settings/pack', [Admin\SettingsController::class, 'packUpload'])->name('settings.pack');
 
             Route::get('/entra', [Admin\EntraController::class, 'pending'])->name('entra.pending');
