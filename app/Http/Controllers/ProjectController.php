@@ -8,6 +8,8 @@ use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\WikiSpace;
+use App\Processes\Definition;
+use App\Processes\Flow;
 use App\Processes\RequestView;
 use App\Services\History;
 use App\Services\TimeTracking;
@@ -242,7 +244,31 @@ class ProjectController extends Controller
             'teamKeys' => Department::whereIn('id', $project->members->where('member_type', 'department')->pluck('member_id'))->pluck('key')->all(),
             'deptPeople' => RequestController::departmentPeople($def->departmentKeys()),
             'departmentsByKey' => Department::whereIn('key', $def->departmentKeys())->get()->keyBy('key'),
+            'flow' => $this->flowData($project),
         ];
+    }
+
+    /** Open stages with what blocks them and where they lead; the diagram's state per stage. */
+    private function flowData(Project $project): array
+    {
+        $flow = app(Flow::class);
+        $def = $project->definition();
+        $label = fn ($k) => in_array($k, Definition::TERMINALS, true) ? __('ui.flow.terminal.'.$k) : loc($def->stage($k)['name'] ?? $k);
+        $open = $flow->open($project)->map(fn ($row) => [
+            'row' => $row, 'key' => $row->stage_key, 'name' => $label($row->stage_key),
+            'missing' => $flow->gate($project, $row),
+            'to' => array_map(fn ($k) => ['key' => $k, 'name' => $label($k)], $flow->destinations($project, $row)),
+            'needsDecision' => ! empty($def->stage($row->stage_key)['requires']['decision']) || ! empty($def->stage($row->stage_key)['routes']),
+        ])->values();
+
+        // For the diagram: done (with date), open, skipped, not reached.
+        $states = [];
+        foreach ($project->stageLog as $row) {
+            $states[$row->stage_key] = ['state' => $row->left_at === null ? 'open' : ($row->skipped ? 'skipped' : 'done'),
+                'date' => local_dt($row->entered_at, 'd/m'), 'decision' => $row->decision];
+        }
+
+        return ['open' => $open, 'states' => $states, 'ready' => $flow->readyToClose($project), 'hasFlow' => $def->hasFlow()];
     }
 
     private function formData(): array

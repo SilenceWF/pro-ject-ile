@@ -15,6 +15,7 @@
             'draft' => __('admin.builder.status.draft'), 'savedAt' => __('admin.builder.status.saved'), 'unsaved' => __('admin.builder.status.unsaved'),
             'saving' => __('admin.builder.status.saving'), 'saveError' => __('admin.builder.status.error'), 'conflict' => __('admin.builder.status.conflict'),
             'confirmStep' => __('admin.builder.confirm_step'), 'confirmFieldUsed' => __('admin.builder.confirm_field_used'), 'confirmDeptUsed' => __('admin.builder.confirm_dept_used'),
+            'terminals' => ['end' => __('ui.flow.terminal.end'), 'close' => __('ui.flow.terminal.close')], 'oneNext' => __('admin.flow.one_next'),
         ],
     ];
 @endphp

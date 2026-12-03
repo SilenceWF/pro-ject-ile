@@ -5,6 +5,7 @@
     $steer = $canManage && $open;
     $at = $def->stageIndex($project->stage_key);
     $isRequester = $project->requester_id === auth()->id();
+    $flow = $request['flow'];
     $stageDates = $project->stageLog->groupBy('stage_key')->map(fn ($rows) => $rows->first()->entered_at);
 @endphp
 
@@ -20,6 +21,17 @@
     </div>
     @if ($project->decision_note)<p class="prose-app mt-2 text-sm text-muted">{{ $project->decision_note }}</p>@endif
 
+    @if ($flow['hasFlow'])
+        @php($diagramLabels = ['end' => __('ui.flow.terminal.end'), 'close' => __('ui.flow.terminal.close'), 'when' => __('admin.flow.when'), 'join' => __('admin.flow.join'),
+            'gateDecision' => __('admin.flow.gate_decision'), 'gateTasks' => __('admin.flow.gate_tasks'), 'states' => __('ui.flow.states')])
+        <div class="mt-5 overflow-x-auto rounded-xl bg-canvas [background-image:radial-gradient(var(--line)_1px,transparent_1px)] [background-size:20px_20px]"
+            x-data="flowDiagram({ source: @js(['stages' => $def->stages(), 'layout' => $def->layout(), 'decisions' => $def->decisions()]), states: @js($flow['states']), labels: @js($diagramLabels) })">
+            <div x-ref="canvas" class="relative"></div>
+        </div>
+        @if (count($flow['open']) > 1)
+            <p class="mt-3 text-sm"><b>{{ __('ui.flow.open_now') }}:</b> {{ collect($flow['open'])->pluck('name')->implode(', ') }}</p>
+        @endif
+    @else
     <ol class="mt-5 grid grid-cols-2 gap-x-2 gap-y-3 sm:grid-cols-4 lg:grid-cols-[repeat(var(--n),minmax(0,1fr))]" style="--n: {{ count($def->stages()) }}">
         @foreach ($def->stages() as $i => $s)
             @php($done = $i < $at || $status === 'done')
@@ -37,6 +49,7 @@
             </li>
         @endforeach
     </ol>
+    @endif
     @if ($ref = loc($def->stage($project->stage_key)['ref'] ?? null))
         <p class="mt-3 text-sm text-muted">{!! icon_svg('book-open', 'inline size-4 align-[-3px]') !!} {{ $ref }}</p>
     @endif
@@ -57,7 +70,7 @@
     </div>
 @endif
 
-<div class="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+<div class="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
     <div class="space-y-4">
         {{-- Coordinator: build the team / add departments --}}
         @if ($steer)
@@ -99,7 +112,42 @@
         {{-- Coordinator: next stage, decision, question, close --}}
         @if ($steer && $status !== 'new')
             <div class="card space-y-4">
-                @if ($next = $def->nextStage($project->stage_key))
+                @if ($flow['hasFlow'])
+                    @foreach ($flow['open'] as $o)
+                        <div class="rounded-xl border border-line p-3" x-data="{ override: false }">
+                            <p class="font-bold">{{ $o['name'] }}</p>
+                            @if ($o['to'])
+                                <p class="text-sm text-muted">{{ __('ui.flow.goes_to', ['to' => collect($o['to'])->pluck('name')->implode(' + ')]) }}</p>
+                            @endif
+                            @if ($o['needsDecision'] && ! $o['row']->decision && ! $o['missing'])
+                                <p class="mt-1 text-sm text-warn">{{ __('ui.flow.decide_first') }}</p>
+                            @endif
+                            <form method="POST" action="{{ route('requests.complete', $project) }}" class="mt-2">
+                                @csrf<input type="hidden" name="stage" value="{{ $o['key'] }}">
+                                @if ($o['missing'])
+                                    <div class="rounded-lg bg-warn/10 px-3 py-2 text-sm">
+                                        <p class="font-semibold">{{ __('ui.flow.gate_blocked') }} {{ __('ui.flow.missing') }}</p>
+                                        <ul class="mt-1 list-disc ps-5">@foreach ($o['missing'] as $m)<li>{{ $m }}</li>@endforeach</ul>
+                                    </div>
+                                    <button type="button" class="btn-ghost btn-sm mt-2" x-show="!override" @click="override = true">{{ __('ui.flow.override') }}</button>
+                                    <div x-show="override" x-cloak class="mt-2">
+                                        <textarea name="override" rows="2" maxlength="500" class="field py-2" :required="override" placeholder="{{ __('ui.flow.override_reason') }}" aria-label="{{ __('ui.flow.override_reason') }}"></textarea>
+                                        <button class="btn-dark btn-sm mt-2">{{ __('ui.flow.override_go') }}</button>
+                                    </div>
+                                @else
+                                    <button class="btn-dark w-full sm:w-auto">{!! icon_svg('check', 'size-4') !!}{{ __('ui.flow.complete') }}@if (count($o['to']) === 1) → {{ $o['to'][0]['name'] }}@endif</button>
+                                @endif
+                            </form>
+                        </div>
+                    @endforeach
+                    @if ($flow['ready'])
+                        <p class="text-sm text-ok">{{ __('ui.flow.ready') }}</p>
+                        <form method="POST" action="{{ route('requests.close', $project) }}" onsubmit="return confirm(@js(__('ui.request.confirm_done')))">
+                            @csrf<input type="hidden" name="status" value="done">
+                            <button class="btn-primary">{!! icon_svg('circle-check', 'size-4') !!}{{ __('ui.request.complete') }}</button>
+                        </form>
+                    @endif
+                @elseif ($next = $def->nextStage($project->stage_key))
                     <form method="POST" action="{{ route('requests.stage', $project) }}">
                         @csrf<input type="hidden" name="stage" value="{{ $next }}">
                         <button class="btn-dark w-full sm:w-auto">{{ __('ui.request.next_stage') }} → {{ loc($def->stage($next)['name']) }}</button>
@@ -134,6 +182,17 @@
                     <textarea id="question" name="question" required rows="3" class="field py-2" placeholder="{{ __('ui.request.ask_placeholder') }}"></textarea>
                     <button class="btn btn-sm mt-2">{!! icon_svg('message-circle-question', 'size-4') !!}{{ __('ui.request.ask_send') }}</button>
                 </form>
+                @if ($flow['hasFlow'])
+                    <form method="POST" action="{{ route('requests.stage', $project) }}" class="mt-4 border-t border-line pt-4">
+                        @csrf
+                        <label class="label" for="jump_stage">{{ __('ui.flow.jump') }}<span class="hint">{{ __('ui.flow.jump_lead') }}</span></label>
+                        <select id="jump_stage" name="stage" required class="field min-h-10 text-sm">
+                            @foreach ($def->stages() as $i => $s)<option value="{{ $s['key'] }}">{{ $i + 1 }}. {{ loc($s['name']) }}</option>@endforeach
+                        </select>
+                        <input name="note" maxlength="500" class="field mt-2 text-sm" placeholder="{{ __('ui.flow.jump_note') }}" aria-label="{{ __('ui.flow.jump_note') }}">
+                        <button class="btn btn-sm mt-2">{{ __('ui.flow.jump_go') }}</button>
+                    </form>
+                @endif
                 <form method="POST" action="{{ route('requests.close', $project) }}" class="mt-4 border-t border-line pt-4" onsubmit="return confirm(@js(__('ui.request.confirm_reject')))">
                     @csrf<input type="hidden" name="status" value="rejected">
                     <label class="label" for="reject_note">{{ __('ui.request.reject') }}</label>

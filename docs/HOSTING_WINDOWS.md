@@ -96,6 +96,11 @@ SESSION_SECURE_COOKIE=true
 FORCE_HTTPS=true
 ```
 
+With SQLite, leave `DB_DATABASE` commented out: the data then lives in `database\database.sqlite`,
+which git ignores. A value such as `DB_DATABASE=projectile` creates the database as a file in the app
+folder, where `git add .` would pick it up. The system check (step 8) shows the Database line in red
+when that happens.
+
 `FORCE_HTTPS=true` makes the app itself send any `http://` request to `https://`, in addition to the
 port-80 vhost above. If `http://<HOST>` still shows another site or a blank page, the request never
 reaches the app: run `httpd -S` from Apache's `bin` folder and check which vhost serves `*:80` for
@@ -142,6 +147,10 @@ Open `https://<HOST>` from another computer (padlock, no warning), sign in with 
 and look at **Admin → Settings → System check**: the HTTPS line should be green.
 
 ## Updating
+
+The server only **pulls**. Never run `git add`, `git commit` or `git push` in `<APP_DIR>`: the folder
+holds `.env`, uploaded files and possibly the database, which must not reach the repository. Code
+changes go through a branch and a pull request on GitHub, then the server pulls them.
 
 ```cmd
 git pull

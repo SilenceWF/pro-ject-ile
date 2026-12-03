@@ -64,8 +64,14 @@
     @foreach ($def->stages() as $i => $s)
         @php($log = $stages->get($s['key']))
         <tr class="{{ $s['key'] === $project->stage_key ? 'now' : '' }}">
-            <td>{{ $i + 1 }}</td><td>{{ loc($s['name']) }}</td><td class="muted">{{ loc($s['ref'] ?? null) }}</td>
-            <td>{{ $log ? local_dt($log->first()->entered_at, 'd/m/Y') : '' }}</td><td>{{ $log && $log->last()->left_at ? local_dt($log->last()->left_at, 'd/m/Y') : '' }}</td>
+            @php($skipped = $log && $log->every(fn ($r) => $r->skipped))
+            @php($overrides = $log ? $log->where('outcome', 'override') : collect())
+            <td>{{ $i + 1 }}</td>
+            <td>{{ loc($s['name']) }}@if ($skipped) <span class="muted">· {{ __('ui.flow.not_required') }}</span>@endif
+                @foreach ($overrides as $o)<br><span class="muted">{{ __('ui.flow.overridden', ['reason' => $o->note]) }}</span>@endforeach</td>
+            <td class="muted">{{ loc($s['ref'] ?? null) }}</td>
+            @if ($skipped)<td colspan="2" class="muted">—</td>
+            @else<td>{{ $log ? local_dt($log->first()->entered_at, 'd/m/Y') : '' }}</td><td>{{ $log && $log->last()->left_at ? local_dt($log->last()->left_at, 'd/m/Y') : '' }}</td>@endif
         </tr>
     @endforeach
     </tbody>

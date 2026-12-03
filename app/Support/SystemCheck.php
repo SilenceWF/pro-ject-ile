@@ -65,9 +65,12 @@ class SystemCheck
         }
         $rows[] = ['key' => 'php', 'label' => 'PHP '.PHP_VERSION, 'ok' => version_compare(PHP_VERSION, '8.3.0', '>='), 'detail' => ''];
         $rows[] = ['key' => 'storage', 'label' => __('admin.system.storage'), 'ok' => is_writable(storage_path('app')), 'detail' => storage_path('app')];
-        $rows[] = ['key' => 'db', 'label' => __('admin.system.database'), 'ok' => true, 'detail' => $driver === 'sqlite'
-            ? 'SQLite · '.$db->getConfig('database')
-            : strtoupper($driver).' · '.$db->getConfig('host').' / '.$db->getConfig('database')];
+        $exposed = $driver === 'sqlite' && $this->sqliteExposed((string) $db->getConfig('database'));
+        $rows[] = ['key' => 'db', 'label' => __('admin.system.database'), 'ok' => ! $exposed, 'detail' => match (true) {
+            $exposed => __('admin.system.database_exposed', ['path' => $db->getConfig('database')]),
+            $driver === 'sqlite' => 'SQLite · '.$db->getConfig('database'),
+            default => strtoupper($driver).' · '.$db->getConfig('host').' / '.$db->getConfig('database'),
+        }];
         $mail = app(MailStatus::class);
         $rows[] = ['key' => 'mail', 'label' => __('admin.system.mail'), 'ok' => $mail->canSend(), 'optional' => true,
             'detail' => $mail->configured()
@@ -77,5 +80,24 @@ class SystemCheck
             'detail' => filled(config('services.microsoft.client_id')) ? 'Microsoft Entra ID' : '—', 'optional' => true];
 
         return $rows;
+    }
+
+    /**
+     * A SQLite file inside the application folder but outside database/ and storage/ can end up in
+     * git (and in a public repository) with `git add .`. Keep it in database/ or outside the app.
+     */
+    public function sqliteExposed(string $path): bool
+    {
+        if ($path === ':memory:' || str_contains($path, 'mode=memory') || str_starts_with($path, 'file:')) {
+            return false;
+        }
+        $real = realpath($path) ?: $path;
+        $norm = fn (string $p) => rtrim(str_replace('\\', '/', strtolower($p)), '/').'/';
+        $file = rtrim($norm($real), '/');
+        if (! str_starts_with($file, $norm(base_path()))) {
+            return false;
+        }
+
+        return ! str_starts_with($file, $norm(database_path())) && ! str_starts_with($file, $norm(storage_path()));
     }
 }

@@ -68,6 +68,26 @@ class Project extends Model
         return $this->hasMany(ProjectStage::class)->orderBy('entered_at')->orderBy('id');
     }
 
+    /** The stages a request is in right now (several when branches run in parallel). */
+    public function openStages(): HasMany
+    {
+        return $this->hasMany(ProjectStage::class)->whereNull('left_at');
+    }
+
+    /** "Costing, Packaging": the open stages by name, in definition order (or the main stage). */
+    public function stageNames(): string
+    {
+        $def = $this->definition();
+        if (! $def) {
+            return '';
+        }
+        $keys = $this->openStages->pluck('stage_key')->all() ?: [$this->stage_key];
+        $order = array_flip(array_column($def->stages(), 'key'));
+        usort($keys, fn ($a, $b) => ($order[$a] ?? 999) <=> ($order[$b] ?? 999));
+
+        return collect($keys)->map(fn ($k) => loc($def->stage($k)['name'] ?? null))->filter()->implode(', ');
+    }
+
     /** A request made through a process (as opposed to a free project). */
     public function isRequest(): bool
     {

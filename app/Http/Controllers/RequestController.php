@@ -24,7 +24,7 @@ class RequestController extends Controller
     {
         $user = $request->user();
         $processes = Process::active()->with('currentVersion')->orderBy('id')->get();
-        $mine = Project::where('requester_id', $user->id)->with('processVersion.process')->latest()->get();
+        $mine = Project::where('requester_id', $user->id)->with(['processVersion.process', 'openStages'])->latest()->get();
 
         return view('requests.index', [
             'processes' => $processes,
@@ -64,7 +64,7 @@ class RequestController extends Controller
         abort_unless($process->isPublished(), 404);
         abort_unless($user->seesEverything() || $process->isCoordinator($user), 403);
         $def = $process->definition();
-        $requests = $process->projects()->with(['requester', 'processVersion', 'members'])->latest()->get();
+        $requests = $process->projects()->with(['requester', 'processVersion', 'members', 'openStages'])->latest()->get();
         $active = $requests->whereIn('request_status', ['active', 'info']);
         $ids = $active->pluck('id')->all() ?: [0];
         $departments = Department::whereIn('key', $def->departmentKeys())->orderBy('sort_order')->get();
@@ -126,10 +126,20 @@ class RequestController extends Controller
     public function stage(Request $request, Project $project)
     {
         $def = $this->manageable($request, $project);
-        $data = $request->validate(['stage' => ['required', Rule::in(array_column($def->stages(), 'key'))]]);
-        $this->requests->setStage($project, $data['stage'], $request->user());
+        $data = $request->validate(['stage' => ['required', Rule::in(array_column($def->stages(), 'key'))], 'note' => 'nullable|string|max:500']);
+        $this->requests->setStage($project, $data['stage'], $request->user(), note: $data['note'] ?? null);
 
         return back()->with('status', __('ui.request.stage_saved', ['stage' => loc($def->stage($data['stage'])['name'])]));
+    }
+
+    /** Complete an open stage; the flow decides what opens next. */
+    public function complete(Request $request, Project $project)
+    {
+        $def = $this->manageable($request, $project);
+        $data = $request->validate(['stage' => ['required', Rule::in(array_column($def->stages(), 'key'))], 'override' => 'nullable|string|max:500']);
+        $result = $this->requests->completeStage($project, $data['stage'], $request->user(), $data['override'] ?? null);
+
+        return back()->with('status', __('ui.flow.completed_'.$result, ['stage' => loc($def->stage($data['stage'])['name'])]));
     }
 
     public function decision(Request $request, Project $project)
@@ -199,9 +209,9 @@ class RequestController extends Controller
         abort_unless($user->seesEverything() || $process->isCoordinator($user), 403);
         $def = $process->definition();
         $fields = $def->fields();
-        $rows = $process->projects()->with(['requester'])->orderBy('id')->get()->map(function (Project $p) use ($fields) {
+        $rows = $process->projects()->with(['requester', 'openStages'])->orderBy('id')->get()->map(function (Project $p) use ($fields) {
             $d = $p->definition();
-            $row = [$p->key, $p->title, __('ui.request.statuses.'.$p->request_status), loc($d->stage($p->stage_key)['name'] ?? null),
+            $row = [$p->key, $p->title, __('ui.request.statuses.'.$p->request_status), $p->stageNames(),
                 $p->decision ? loc($d->decision($p->decision)['label'] ?? $p->decision) : '', $p->requester?->name ?? '', local_dt($p->created_at, 'd/m/Y')];
             foreach ($fields as $key => $f) {
                 $row[] = isset($p->request_data[$key]) ? $d->display($f, $p->request_data[$key]) : '';
