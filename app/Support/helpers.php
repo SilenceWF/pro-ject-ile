@@ -96,6 +96,14 @@ if (! function_exists('today_local')) {
     }
 }
 
+if (! function_exists('long_date')) {
+    /** "Thursday 10/12/2026" in the current language, for emails. */
+    function long_date(mixed $value): string
+    {
+        return $value ? Carbon::parse($value)->locale(app()->getLocale())->isoFormat('dddd DD/MM/YYYY') : '—';
+    }
+}
+
 if (! function_exists('local_date')) {
     function local_date(mixed $value, string $format = 'd/m/Y'): string
     {

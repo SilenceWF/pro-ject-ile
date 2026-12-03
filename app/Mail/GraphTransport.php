@@ -86,12 +86,18 @@ class GraphTransport extends AbstractTransport
             $message['replyTo'] = $recipients($email->getReplyTo());
         }
         foreach ($email->getAttachments() as $part) {
-            $message['attachments'][] = [
+            $attachment = [
                 '@odata.type' => '#microsoft.graph.fileAttachment',
                 'name' => $part->getFilename() ?? 'attachment',
                 'contentType' => $part->getMediaType().'/'.$part->getMediaSubtype(),
                 'contentBytes' => base64_encode($part->getBody()),
             ];
+            // Embedded images (the logo): shown in the body through cid:, not listed as attachments.
+            if ($part->getDisposition() === 'inline' && $part->hasContentId()) {
+                $attachment['isInline'] = true;
+                $attachment['contentId'] = $part->getContentId();
+            }
+            $message['attachments'][] = $attachment;
         }
 
         return $message;

@@ -65,8 +65,6 @@ return [
         'missing' => 'Λείπουν ρυθμίσεις στο .env: :keys',
         'enabled' => 'Η αποστολή email ενεργοποιήθηκε.', 'disabled' => 'Η αποστολή email απενεργοποιήθηκε.',
         'no_own_email' => 'Ο λογαριασμός σας δεν έχει email για να λάβει το δοκιμαστικό.',
-        'test_subject' => 'Δοκιμαστικό email – :company',
-        'test_body' => "Αν διαβάζετε αυτό το μήνυμα, η πλατφόρμα project της :company στέλνει σωστά email.\n\n:url\n:date",
         'test_ok' => 'Το δοκιμαστικό email στάλθηκε στο :to. Ελέγξτε τα εισερχόμενα (και τα ανεπιθύμητα).',
         'errors' => [
             'no_from' => 'Δεν έχει οριστεί αποστολέας (MAIL_FROM_ADDRESS).',
