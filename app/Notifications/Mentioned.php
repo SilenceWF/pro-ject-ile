@@ -6,6 +6,7 @@ use App\Models\Comment;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
+use App\Models\WikiPage;
 use Illuminate\Support\Str;
 
 class Mentioned extends AppNotification
@@ -26,7 +27,11 @@ class Mentioned extends AppNotification
 
         return [
             'actor' => $this->actor->name,
-            'title' => $on instanceof Task ? $on->code().' '.$on->title : ($on instanceof Project ? $on->title : ''),
+            'title' => match (true) {
+                $on instanceof Task => $on->code().' '.$on->title,
+                $on instanceof Project, $on instanceof WikiPage => $on->title,
+                default => '',
+            },
         ];
     }
 
@@ -39,6 +44,10 @@ class Mentioned extends AppNotification
     {
         $on = $this->comment->commentable;
 
-        return $on instanceof Task ? route('tasks.show', $on).'#comments' : route('projects.show', $on);
+        return match (true) {
+            $on instanceof Task => route('tasks.show', $on).'#comments',
+            $on instanceof WikiPage => $on->url().'#comments',
+            default => route('projects.show', $on),
+        };
     }
 }

@@ -302,3 +302,164 @@
     background: var(--header);
     color: #fff;
 }
+
+/* Wiki pages and the editor: the same typography in both. */
+.wiki-prose {
+    font-size: 16px;
+    line-height: 1.7;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+}
+.wiki-prose > :first-child {
+    margin-top: 0;
+}
+.wiki-prose > * + * {
+    margin-top: 0.85em;
+}
+.wiki-prose h2 {
+    margin-top: 1.6em;
+    font-size: 1.55rem;
+    line-height: 1.25;
+}
+.wiki-prose h3 {
+    margin-top: 1.4em;
+    font-size: 1.25rem;
+}
+.wiki-prose h4 {
+    margin-top: 1.2em;
+    font-size: 1.05rem;
+}
+.wiki-prose a {
+    color: var(--brand);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+}
+.wiki-prose ul {
+    list-style: disc;
+    padding-inline-start: 1.4em;
+}
+.wiki-prose ol {
+    list-style: decimal;
+    padding-inline-start: 1.6em;
+}
+.wiki-prose li > p {
+    margin: 0.15em 0;
+}
+.wiki-prose ul[data-type="taskList"] {
+    list-style: none;
+    padding-inline-start: 0.2em;
+}
+.wiki-prose ul[data-type="taskList"] li {
+    display: flex;
+    gap: 0.55em;
+    align-items: flex-start;
+}
+.wiki-prose ul[data-type="taskList"] li > label {
+    margin-top: 0.3em;
+}
+.wiki-prose ul[data-type="taskList"] input {
+    accent-color: var(--brand);
+    width: 1rem;
+    height: 1rem;
+}
+.wiki-prose ul[data-type="taskList"] li[data-checked="true"] > div {
+    color: var(--muted);
+    text-decoration: line-through;
+}
+.wiki-prose blockquote {
+    border-inline-start: 4px solid var(--brand);
+    padding: 0.2em 0 0.2em 1em;
+    color: var(--muted);
+}
+.wiki-prose code {
+    background: var(--soft);
+    border-radius: 6px;
+    padding: 0.1em 0.35em;
+    font-size: 0.9em;
+}
+.wiki-prose pre {
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 0.9em 1.1em;
+    overflow-x: auto;
+    font-size: 14px;
+}
+.wiki-prose pre code {
+    background: none;
+    padding: 0;
+}
+.wiki-prose hr {
+    border: 0;
+    border-top: 1px solid var(--line);
+    margin: 1.6em 0;
+}
+.wiki-prose img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+}
+.wiki-prose table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+    display: block;
+    overflow-x: auto;
+}
+.wiki-prose th,
+.wiki-prose td {
+    border: 1px solid var(--line);
+    padding: 0.45em 0.7em;
+    vertical-align: top;
+    min-width: 6em;
+    position: relative;
+}
+.wiki-prose th {
+    background: var(--soft);
+    font-weight: 700;
+    text-align: start;
+}
+.wiki-prose th > p,
+.wiki-prose td > p {
+    margin: 0;
+}
+/* Editor only */
+.wiki-editor .ProseMirror {
+    min-height: 50vh;
+    outline: none;
+}
+.wiki-editor .ProseMirror p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    color: var(--muted);
+    pointer-events: none;
+}
+.wiki-editor .selectedCell::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--brand) 15%, transparent);
+    pointer-events: none;
+}
+.wiki-editor .column-resize-handle {
+    position: absolute;
+    right: -2px;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: var(--brand);
+}
+.wiki-editor img.ProseMirror-selectednode {
+    outline: 3px solid var(--brand);
+}
+.wiki-diff .add {
+    background: color-mix(in srgb, var(--ok) 16%, transparent);
+}
+.wiki-diff .del {
+    background: color-mix(in srgb, var(--bad) 14%, transparent);
+    text-decoration: line-through;
+    text-decoration-color: color-mix(in srgb, var(--bad) 50%, transparent);
+}

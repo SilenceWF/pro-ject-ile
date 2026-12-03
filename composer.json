@@ -20,7 +20,8 @@
         "mallardduck/blade-lucide-icons": "^2.0",
         "phpoffice/phpspreadsheet": "^5.11",
         "socialiteproviders/microsoft": "^4.10",
-        "symfony/yaml": "^7.4"
+        "symfony/yaml": "^7.4",
+        "ueberdosis/tiptap-php": "^2.2"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",

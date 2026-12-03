@@ -6,6 +6,8 @@ import requestForm from './request-form';
 import processBuilder, { slug } from './process-builder';
 import timer from './timer';
 import timesheet from './timesheet';
+import wikiEditor from './wiki-editor';
+import wikiTree from './wiki-tree';
 
 Alpine.plugin(collapse);
 
@@ -69,6 +71,8 @@ Alpine.data('requestForm', requestForm);
 Alpine.data('processBuilder', processBuilder);
 Alpine.data('timer', timer);
 Alpine.data('timesheet', timesheet);
+Alpine.data('wikiEditor', wikiEditor);
+Alpine.data('wikiTree', wikiTree);
 window.processKeySlug = (text) => slug(text).replace(/_/g, '-');
 
 window.Alpine = Alpine;

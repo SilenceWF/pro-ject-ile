@@ -5,6 +5,6 @@ This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
 It includes third-party software under their own licenses, among them:
 Laravel (MIT), Alpine.js (MIT), Tailwind CSS (MIT), Lucide icons (ISC),
-SortableJS (MIT), Frappe Gantt (MIT),
+SortableJS (MIT), Frappe Gantt (MIT), Tiptap and ProseMirror (MIT), tiptap-php (MIT),
 Commissioner and Manrope fonts (SIL Open Font License 1.1),
 Dompdf (LGPL-2.1), PhpSpreadsheet (MIT), Laravel Socialite (MIT).

@@ -2,7 +2,7 @@
 
 @section('content')
 @php
-    $icons = ['request' => 'file-text', 'list' => 'list', 'board' => 'square-kanban', 'gantt' => 'chart-gantt', 'calendar' => 'calendar-days', 'activity' => 'history', 'time' => 'timer'];
+    $icons = ['request' => 'file-text', 'list' => 'list', 'board' => 'square-kanban', 'gantt' => 'chart-gantt', 'calendar' => 'calendar-days', 'activity' => 'history', 'time' => 'timer', 'wiki' => 'book-open'];
     $tabs = array_intersect_key($icons, array_flip($views));
     $isRequester = $role === 'requester';
     $canPlan = $project->isRequest() ? $canManage : $canEdit;

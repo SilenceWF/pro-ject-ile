@@ -7,6 +7,7 @@ use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\Task;
 use App\Models\User;
+use App\Models\WikiSpace;
 use App\Processes\RequestView;
 use App\Services\History;
 use App\Services\TimeTracking;
@@ -18,7 +19,7 @@ use Illuminate\Validation\Rule;
 
 class ProjectController extends Controller
 {
-    public const VIEWS = ['request', 'list', 'board', 'gantt', 'calendar', 'activity', 'time'];
+    public const VIEWS = ['request', 'list', 'board', 'gantt', 'calendar', 'activity', 'time', 'wiki'];
 
     public function index(Request $request)
     {
@@ -84,11 +85,15 @@ class ProjectController extends Controller
         $project->load('members');
         abort_unless($role = $project->roleFor($user), 403);
 
-        $views = $project->isRequest() ? self::VIEWS : array_values(array_diff(self::VIEWS, ['request']));
+        // Requests have no wiki: their departments see only their own work.
+        $views = $project->isRequest() ? array_values(array_diff(self::VIEWS, ['wiki'])) : array_values(array_diff(self::VIEWS, ['request']));
         if ($role === 'requester') {
             $views = ['request']; // the requester follows the request, not the team's internal work
         }
         $view = in_array($request->query('view'), $views, true) ? $request->query('view') : $views[0];
+        if ($view === 'wiki') {
+            return redirect()->route('wiki.space', WikiSpace::forProject($project));
+        }
         $statuses = $project->statuses;
         $filters = [
             'q' => trim((string) $request->query('q')),

@@ -10,8 +10,12 @@ use App\Models\Process;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
+use App\Models\WikiPage;
+use App\Models\WikiSpace;
 use App\Support\Settings;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Foundation\Http\Middleware\TrimStrings;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
@@ -28,6 +32,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // The wiki editor sends its document as JSON: spaces at the edges of a text run are content.
+        TrimStrings::skipWhen(fn (Request $request) => $request->is('wiki/*') && $request->isJson());
+
         if (config('app.force_https')) {
             URL::forceScheme('https');
         }
@@ -41,6 +48,8 @@ class AppServiceProvider extends ServiceProvider
             'comment' => Comment::class,
             'attachment' => Attachment::class,
             'process' => Process::class,
+            'wiki_space' => WikiSpace::class,
+            'wiki_page' => WikiPage::class,
         ]);
 
         Event::listen(SocialiteWasCalled::class, [MicrosoftExtendSocialite::class, 'handle']);
