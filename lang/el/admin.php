@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'nav' => ['processes' => 'Διαδικασίες', 'dashboard' => 'Σύνοψη', 'users' => 'Χρήστες', 'departments' => 'Τμήματα', 'audit' => 'Αρχείο ενεργειών', 'settings' => 'Ρυθμίσεις'],
+    'nav' => ['wiki' => 'Wiki', 'processes' => 'Διαδικασίες', 'dashboard' => 'Σύνοψη', 'users' => 'Χρήστες', 'departments' => 'Τμήματα', 'audit' => 'Αρχείο ενεργειών', 'settings' => 'Ρυθμίσεις'],
     'dashboard' => [
         'title' => 'Σύνοψη', 'lead' => 'Όλα τα ενεργά project: τι εκκρεμεί, τι έχει καθυστερήσει και σε ποιο τμήμα.',
         'kpi' => ['projects' => 'ενεργά project', 'open' => 'Ανοιχτές', 'overdue' => 'Εκπρόθεσμες', 'people' => 'ενεργοί χρήστες'],

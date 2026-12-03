@@ -4,6 +4,7 @@
         $items[] = ['admin.users.index', 'users-round', 'users', ['admin.users.*']];
         $items[] = ['admin.departments.index', 'network', 'departments', ['admin.departments.*']];
         $items[] = ['admin.processes.index', 'workflow', 'processes', ['admin.processes.*']];
+        $items[] = ['admin.wiki.index', 'book-open', 'wiki', ['admin.wiki.*']];
     }
     $items[] = ['admin.audit', 'scroll-text', 'audit', ['admin.audit']];
     if (auth()->user()->isAdmin()) {

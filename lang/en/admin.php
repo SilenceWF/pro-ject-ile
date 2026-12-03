@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'nav' => ['processes' => 'Processes', 'dashboard' => 'Overview', 'users' => 'Users', 'departments' => 'Departments', 'audit' => 'Audit log', 'settings' => 'Settings'],
+    'nav' => ['wiki' => 'Wiki', 'processes' => 'Processes', 'dashboard' => 'Overview', 'users' => 'Users', 'departments' => 'Departments', 'audit' => 'Audit log', 'settings' => 'Settings'],
     'dashboard' => [
         'title' => 'Overview', 'lead' => 'All active projects: what is open, what is late and in which department.',
         'kpi' => ['projects' => 'active projects', 'open' => 'Open', 'overdue' => 'Overdue', 'people' => 'active users'],

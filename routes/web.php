@@ -12,6 +12,7 @@ use App\Http\Controllers\SetupController;
 use App\Http\Controllers\StatusController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TimeController;
+use App\Http\Controllers\WikiController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/brand/logo', [BrandController::class, 'logo'])->name('brand.logo');
@@ -75,6 +76,31 @@ Route::middleware('auth')->group(function () {
     Route::post('/projects/{project:key}/attachments', [TaskController::class, 'attachProject'])->name('projects.attachments.store');
 
     // Tasks
+    // Wiki
+    Route::get('/wiki', [WikiController::class, 'index'])->name('wiki.index');
+    Route::get('/wiki/search', [WikiController::class, 'search'])->name('wiki.search');
+    Route::get('/wiki/titles.json', [WikiController::class, 'titles'])->name('wiki.titles');
+    Route::get('/wiki/files/{file}', [WikiController::class, 'file'])->name('wiki.file');
+    Route::delete('/wiki/files/{file}', [WikiController::class, 'deleteFile'])->name('wiki.file.destroy');
+    Route::get('/wiki/{space}', [WikiController::class, 'space'])->name('wiki.space');
+    Route::get('/wiki/{space}/new', [WikiController::class, 'create'])->name('wiki.create');
+    Route::post('/wiki/{space}/pages', [WikiController::class, 'store'])->name('wiki.store');
+    Route::post('/wiki/{space}/files', [WikiController::class, 'upload'])->name('wiki.upload');
+    Route::get('/wiki/{space}/trash', [WikiController::class, 'trash'])->name('wiki.trash');
+    Route::post('/wiki/{space}/trash/{id}', [WikiController::class, 'untrash'])->whereNumber('id')->name('wiki.untrash');
+    Route::delete('/wiki/{space}/trash/{id}', [WikiController::class, 'purge'])->whereNumber('id')->name('wiki.purge');
+    Route::get('/wiki/{space}/{slug}', [WikiController::class, 'page'])->name('wiki.page');
+    Route::get('/wiki/{space}/{slug}/edit', [WikiController::class, 'edit'])->name('wiki.edit');
+    Route::put('/wiki/{space}/{slug}', [WikiController::class, 'update'])->name('wiki.update');
+    Route::delete('/wiki/{space}/{slug}', [WikiController::class, 'destroy'])->name('wiki.destroy');
+    Route::post('/wiki/{space}/{slug}/move', [WikiController::class, 'move'])->name('wiki.move');
+    Route::get('/wiki/{space}/{slug}/history', [WikiController::class, 'history'])->name('wiki.history');
+    Route::get('/wiki/{space}/{slug}/history/{number}', [WikiController::class, 'revision'])->whereNumber('number')->name('wiki.revision');
+    Route::post('/wiki/{space}/{slug}/history/{number}/restore', [WikiController::class, 'restore'])->whereNumber('number')->name('wiki.restore');
+    Route::get('/wiki/{space}/{slug}/compare', [WikiController::class, 'compare'])->name('wiki.compare');
+    Route::get('/wiki/{space}/{slug}/pdf', [WikiController::class, 'pdf'])->name('wiki.pdf');
+    Route::post('/wiki/{space}/{slug}/comments', [WikiController::class, 'comment'])->name('wiki.comments.store');
+
     // Time tracking
     Route::get('/time', [TimeController::class, 'sheet'])->name('time.index');
     Route::put('/time/cell', [TimeController::class, 'cell'])->name('time.cell');
@@ -135,6 +161,12 @@ Route::middleware('auth')->group(function () {
             Route::post('/processes/{process}/tasks', [Admin\ProcessController::class, 'tasks'])->name('processes.tasks');
             Route::post('/processes/{process}/upload', [Admin\ProcessController::class, 'upload'])->name('processes.upload');
             Route::get('/processes/{process}/download', [Admin\ProcessController::class, 'download'])->name('processes.download');
+
+            Route::get('/wiki', [Admin\WikiSpaceController::class, 'index'])->name('wiki.index');
+            Route::post('/wiki', [Admin\WikiSpaceController::class, 'store'])->name('wiki.store');
+            Route::get('/wiki/{space}', [Admin\WikiSpaceController::class, 'edit'])->name('wiki.edit');
+            Route::put('/wiki/{space}', [Admin\WikiSpaceController::class, 'update'])->name('wiki.update');
+            Route::delete('/wiki/{space}', [Admin\WikiSpaceController::class, 'destroy'])->name('wiki.destroy');
 
             Route::get('/departments', [Admin\DepartmentController::class, 'index'])->name('departments.index');
             Route::post('/departments', [Admin\DepartmentController::class, 'store'])->name('departments.store');

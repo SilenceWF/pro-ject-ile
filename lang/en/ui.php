@@ -5,7 +5,7 @@ return [
     'cancel' => 'Cancel', 'close' => 'Close', 'edit' => 'Edit', 'delete' => 'Delete',
     'add' => 'Add', 'remove' => 'Remove',
 
-    'nav' => [
+    'nav' => ['wiki' => 'Wiki',
         'requests' => 'Requests', 'main' => 'Main navigation', 'my_work' => 'My work', 'projects' => 'Projects',
         'admin' => 'Admin', 'notifications' => 'Notifications', 'logout' => 'Sign out',
     ],
@@ -133,6 +133,7 @@ return [
         'added' => 'Files uploaded.', 'deleted' => 'File deleted.', 'confirm_delete' => 'Delete this file?',
     ],
     'activity' => [
+        'wiki' => ['page_created' => 'created the wiki page ":title"', 'page_updated' => 'updated the wiki page ":title"'],
         'title' => 'History', 'none' => 'No history yet.', 'system' => 'System',
         'project' => [
             'created' => 'created the project ":title"', 'updated' => 'changed the project settings (:fields)',

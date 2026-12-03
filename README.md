@@ -15,6 +15,7 @@ through a **company pack**.
 - **Tasks:** subtasks, checklist, assignee and/or department, priority, start and due dates, estimate, dependencies, comments with `@mentions`, files (kept on the server, served only after a permission check).
 - **Five views:** list with filters, Kanban board with drag and drop and custom columns, Gantt with dependency arrows (drag to reschedule), month calendar, and project history.
 - **Time tracking:** a timer on every task (one running per person, shown in the header), time added by hand (`1:30`, `1.5`, `90m`) and a weekly timesheet; time against the estimate per task, department and project, with Excel exports. Each person's hours are visible only to them, the project leads and admins; everyone else sees totals. Entries lock after a set number of days, and admin corrections are audited.
+- **Wiki:** a wiki in every project and company spaces (e.g. "Quality procedures") with their own readers and editors. A visual editor (headings, lists, checklists, tables, images, links), a page tree, every save kept as a version with side-by-side comparison and restore, search without accents or capitals, `[[Page]]` and task-code (`GRA-5`) links with backlinks, files, comments with @mentions and PDF. Pages are stored as structured documents and rendered with an allow-list, so no HTML or script from a page ever runs.
 - **My work:** everything assigned to me or my departments, grouped as overdue, today, next 7 days, later.
 - **Notifications:** in the app and by email (Microsoft 365 Graph or SMTP): assignment, done, blocked, mentions. A **morning summary** for project leads on working days.
 - **Light and dark theme**, with colours per theme set by the company pack. Greek and English.
@@ -24,7 +25,7 @@ through a **company pack**.
 - **Exports:** Excel (project tasks, overview, requests) and PDF (project card, design record).
 - **Security:** Microsoft Entra ID sign-in, server-side permission checks, append-only audit log (database triggers), no external CDNs.
 
-**Coming next:** wiki and a Microsoft Teams tab.
+**Coming next:** a Microsoft Teams tab.
 
 ## Quick start (local, about 2 minutes)
 
@@ -171,7 +172,7 @@ Back up the database **and** `storage/app/` together. `audit_logs` cannot be cha
 
 ## Tech
 
-Laravel 13, PHP 8.3, Blade with Alpine.js, Tailwind CSS 4 via Vite, SortableJS, Frappe Gantt, Laravel Socialite. Everything is bundled; nothing is loaded from a CDN.
+Laravel 13, PHP 8.3, Blade with Alpine.js, Tailwind CSS 4 via Vite, SortableJS, Frappe Gantt, Tiptap (wiki editor) with tiptap-php, Laravel Socialite. Everything is bundled; nothing is loaded from a CDN.
 
 ## License
 

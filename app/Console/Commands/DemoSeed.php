@@ -8,8 +8,10 @@ use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\User;
+use App\Models\WikiSpace;
 use App\Services\Requests;
 use App\Services\Tasks;
+use App\Wiki\Pages;
 use Illuminate\Console\Command;
 
 /** Sample projects and tasks for the fictional demo pack (never for a real company). */
@@ -129,6 +131,36 @@ class DemoSeed extends Command
                 $task->update(['estimate_hours' => 2 + ($i % 4) * 2]);
             }
         }
+
+        // Wiki: a company space written by Quality, and notes in the GRA project wiki.
+        $p = fn (string ...$lines) => array_map(fn ($t) => ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $t]]], $lines);
+        $h = fn (string $t) => ['type' => 'heading', 'attrs' => ['level' => 2], 'content' => [['type' => 'text', 'text' => $t]]];
+        $list = fn (string $type, array $items, bool $checks = false) => ['type' => $type, 'content' => array_map(fn ($i) => [
+            'type' => $checks ? 'taskItem' : 'listItem', 'attrs' => $checks ? ['checked' => $i[1]] : null,
+            'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $checks ? $i[0] : $i]]]],
+        ], $items)];
+        $pages = app(Pages::class);
+        $guides = WikiSpace::create(['key' => 'odigoi', 'name' => ['el' => 'Οδηγοί & διαδικασίες', 'en' => 'Guides & procedures'],
+            'description' => 'Πώς δουλεύουμε: παραλαβές, ποιότητα, εργαλεία.', 'color' => '#16A34A', 'visibility' => 'company']);
+        $guides->members()->create(['member_type' => 'department', 'member_id' => $d('quality')->id, 'role' => 'editor']);
+        $intake = $pages->create($guides, 'Έλεγχος παραλαβής πρώτων υλών', ['type' => 'doc', 'content' => [
+            ...$p('Ισχύει για κάθε παραλαβή στην αποθήκη πρώτων υλών.'),
+            $h('Βήματα'),
+            $list('orderedList', ['Έλεγχος θερμοκρασίας οχήματος (έως 4°C για ψυχόμενα).', 'Έλεγχος συσκευασίας και ετικέτας.', 'Δειγματοληψία σύμφωνα με το πλάνο.']),
+            $h('Πίνακας ορίων'),
+            ['type' => 'table', 'content' => array_map(fn ($row, $i) => ['type' => 'tableRow', 'content' => array_map(fn ($c) => [
+                'type' => $i === 0 ? 'tableHeader' : 'tableCell', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $c]]]],
+            ], $row)], [['Υλικό', 'Θερμοκρασία', 'Υγρασία'], ['Βρώμη', 'Περιβάλλοντος', '≤ 12%'], ['Μέλι', 'Περιβάλλοντος', '≤ 18%']], [0, 1, 2])],
+        ]], $u('quality'));
+        $pages->create($guides, 'Νέος συνάδελφος: πρώτη εβδομάδα', ['type' => 'doc', 'content' => [
+            ...$p('Καλώς ήρθες! Ξεκίνα από τον [[Έλεγχος παραλαβής πρώτων υλών]].'),
+            $list('taskList', [['Λογαριασμός Microsoft 365', true], ['Εκπαίδευση ασφάλειας τροφίμων', false], ['Γνωριμία με την παραγωγή', false]], true),
+        ]], $u('quality'));
+        $gra = WikiSpace::forProject(Project::where('key', 'GRA')->first());
+        $pages->create($gra, 'Σημειώσεις συναντήσεων', ['type' => 'doc', 'content' => [
+            $h('Εβδομάδα 1'),
+            ...$p('Συμφωνήθηκε στόχος 40 g χωρίς προσθήκη ζάχαρης. Η παραγωγική εφικτότητα (GRA-5) είναι σε εξέλιξη.', 'Επόμενο βήμα: δείγματα για panel γεύσης.'),
+        ]], $u('manager'));
 
         $this->info('Sample projects created: GRA, ERP, BRC, plus two requests.');
 

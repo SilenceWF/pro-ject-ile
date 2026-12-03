@@ -5,7 +5,7 @@ return [
     'cancel' => 'Άκυρο', 'close' => 'Κλείσιμο', 'edit' => 'Επεξεργασία', 'delete' => 'Διαγραφή',
     'add' => 'Προσθήκη', 'remove' => 'Αφαίρεση',
 
-    'nav' => [
+    'nav' => ['wiki' => 'Wiki',
         'requests' => 'Αιτήματα', 'main' => 'Κύρια πλοήγηση', 'my_work' => 'Η δουλειά μου', 'projects' => 'Project',
         'admin' => 'Διαχείριση', 'notifications' => 'Ειδοποιήσεις', 'logout' => 'Αποσύνδεση',
     ],
@@ -133,6 +133,7 @@ return [
         'added' => 'Τα αρχεία ανέβηκαν.', 'deleted' => 'Το αρχείο διαγράφηκε.', 'confirm_delete' => 'Να διαγραφεί το αρχείο;',
     ],
     'activity' => [
+        'wiki' => ['page_created' => 'δημιούργησε τη σελίδα wiki «:title»', 'page_updated' => 'ενημέρωσε τη σελίδα wiki «:title»'],
         'title' => 'Ιστορικό', 'none' => 'Δεν υπάρχει ιστορικό ακόμα.', 'system' => 'Σύστημα',
         'project' => [
             'created' => 'δημιούργησε το project «:title»', 'updated' => 'άλλαξε τις ρυθμίσεις του project (:fields)',
