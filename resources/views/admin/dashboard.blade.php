@@ -4,7 +4,10 @@
 @include('admin._nav')
 <div class="flex flex-wrap items-end justify-between gap-3">
     <h1 class="text-3xl sm:text-4xl">{{ __('admin.dashboard.title') }}</h1>
-    <a href="{{ route('admin.export.overview') }}" class="btn btn-sm">{!! icon_svg('file-spreadsheet', 'size-4') !!}{{ __('ui.export.excel') }}</a>
+    <div class="flex flex-wrap gap-2">
+        @if (auth()->user()->isAdmin())<a href="{{ route('admin.export.time') }}" class="btn btn-sm">{!! icon_svg('timer', 'size-4') !!}{{ __('ui.time.export_all') }}</a>@endif
+        <a href="{{ route('admin.export.overview') }}" class="btn btn-sm">{!! icon_svg('file-spreadsheet', 'size-4') !!}{{ __('ui.export.excel') }}</a>
+    </div>
 </div>
 <p class="mt-2 text-muted">{{ __('admin.dashboard.lead') }}</p>
 @if (auth()->user()->isAdmin() && ($pending = \App\Models\EntraCandidate::pending()->count()))
@@ -22,7 +25,7 @@
     <h2 class="text-xl">{{ __('admin.dashboard.projects') }}</h2>
     <div class="card mt-3 overflow-x-auto !p-0">
         <table class="table-clean table-stack">
-            <thead><tr><th>{{ __('ui.project.fields.title') }}</th><th>{{ __('ui.project.fields.owner') }}</th><th class="text-center">{{ __('admin.dashboard.kpi.open') }}</th><th class="text-center">{{ __('admin.dashboard.kpi.overdue') }}</th><th class="text-center">{{ __('ui.status.blocked') }}</th><th>{{ __('ui.project.next_action') }}</th></tr></thead>
+            <thead><tr><th>{{ __('ui.project.fields.title') }}</th><th>{{ __('ui.project.fields.owner') }}</th><th class="text-center">{{ __('admin.dashboard.kpi.open') }}</th><th class="text-center">{{ __('admin.dashboard.kpi.overdue') }}</th><th class="text-center">{{ __('ui.status.blocked') }}</th><th class="text-end">{{ __('ui.time.month_hours') }}</th><th>{{ __('ui.project.next_action') }}</th></tr></thead>
             <tbody>
                 @forelse ($projects as $p)
                     <tr class="click" onclick="location.href='{{ route('projects.show', $p) }}'">
@@ -31,13 +34,14 @@
                         <td data-l="{{ __('admin.dashboard.kpi.open') }}" class="text-center tabular-nums">{{ $p->open_tasks_count }}</td>
                         <td data-l="{{ __('admin.dashboard.kpi.overdue') }}" class="text-center tabular-nums"><span @class(['inline-block min-w-8 rounded-lg px-2 py-0.5 font-bold', 'bg-bad text-white' => $p->overdue_tasks_count, 'text-ok' => ! $p->overdue_tasks_count])>{{ $p->overdue_tasks_count ?: '✓' }}</span></td>
                         <td data-l="{{ __('ui.status.blocked') }}" class="text-center tabular-nums">{{ $p->blocked_tasks_count ?: '' }}</td>
+                        <td data-l="{{ __('ui.time.month_hours') }}" class="text-end tabular-nums">{{ \App\Support\Duration::format((int) $p->month_minutes, true) }}</td>
                         <td data-l="{{ __('ui.project.next_action') }}">
                             @if ($p->next_action){{ $p->next_action }} <span @class(['text-sm tabular-nums', 'late' => $p->next_action_due?->lt(today_local())])>{{ $p->next_action_due ? '· '.local_date($p->next_action_due, 'd/m') : '' }}</span>
                             @else<span class="text-sm text-warn">{{ __('admin.dashboard.no_next') }}</span>@endif
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="text-muted">{{ __('ui.project.none_yet') }}</td></tr>
+                    <tr><td colspan="7" class="text-muted">{{ __('ui.project.none_yet') }}</td></tr>
                 @endforelse
             </tbody>
         </table>

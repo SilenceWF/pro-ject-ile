@@ -25,6 +25,7 @@ class DashboardController extends Controller
                 'tasks as overdue_tasks_count' => fn ($q) => $q->overdue(),
                 'tasks as blocked_tasks_count' => fn ($q) => $q->whereHas('status', fn ($s) => $s->where('category', 'blocked')),
             ])
+            ->withSum(['timeEntries as month_minutes' => fn ($q) => $q->whereNotNull('minutes')->whereDate('work_date', '>=', today_local()->startOfMonth()->toDateString())], 'minutes')
             ->orderByDesc('overdue_tasks_count')->orderBy('title')->get();
 
         $departments = Department::orderBy('sort_order')->withCount('users')->get()->map(function (Department $d) {

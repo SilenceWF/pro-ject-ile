@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Exports\Table;
 use App\Models\Project;
 use App\Models\Task;
+use App\Models\TimeEntry;
 use App\Models\User;
 use App\Services\Audit;
+use App\Services\TimeTracking;
 use App\Support\SystemCheck;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -106,5 +108,57 @@ class ExportController extends Controller
 
             return $model ? ['name' => $m->member_type === 'user' ? $model->name : $model->label(), 'type' => $m->member_type, 'role' => $m->role] : null;
         })->filter()->values()->all();
+    }
+
+    /** Hours of one project: per task and department for everyone, per person for leads and admins. */
+    public function projectTime(Request $request, Project $project, SystemCheck $system)
+    {
+        $user = $request->user();
+        $project->load('members');
+        abort_unless(in_array($project->roleFor($user), ['lead', 'editor', 'viewer'], true), 403);
+        if ($missing = array_merge($system->missingFor('zip'), $system->missingFor('excel'))) {
+            return back()->withErrors(['export' => __('admin.system.missing', ['ext' => implode(', ', $missing)])]);
+        }
+        [$from, $to] = ProjectController::period($request);
+        $time = app(TimeTracking::class)->projectSummary($project, $user, $from, $to);
+        $h = fn (?int $m) => $m === null ? '' : round($m / 60, 2);
+
+        $book = (new Table($project->title))
+            ->sheet(__('ui.time.by_task'), [__('ui.export.code'), __('ui.task.fields.title'), __('ui.time.hours'), __('ui.time.estimate'), __('ui.time.difference')],
+                $time['tasks']->map(fn ($r) => [$r['code'], $r['title'] ?? __('ui.time.deleted_task'), $h($r['minutes']), $h($r['estimate']), $r['estimate'] === null ? '' : $h($r['minutes'] - $r['estimate'])])->all(),
+                $time['tasks']->filter(fn ($r) => $r['over'])->keys()->all())
+            ->sheet(__('ui.time.by_department'), [__('ui.task.fields.department_id'), __('ui.time.hours')],
+                $time['departments']->map(fn ($r) => [$r['department']?->label() ?? '—', $h($r['minutes'])])->all());
+        if ($time['people'] !== null) {
+            $book->sheet(__('ui.time.by_person'), [__('admin.users.name'), __('ui.time.hours')], $time['people']->map(fn ($r) => [$r['user']->name, $h($r['minutes'])])->all())
+                ->sheet(__('ui.time.entries'), [__('ui.time.date'), __('admin.users.name'), __('ui.export.code'), __('ui.time.hours'), __('ui.time.note')],
+                    $time['entries']->map(fn ($e) => [$e->work_date->format('d/m/Y'), $e->user->name, $e->task_code, $h($e->minutes), (string) $e->note])->all());
+        }
+        Audit::log('export.project_time', $project, ['people' => $time['people'] !== null]);
+
+        return $book->download($project->key.'-time-'.now()->format('Ymd').'.xlsx');
+    }
+
+    /** Admin: every hour logged in a period, per project, department and person. */
+    public function adminTime(Request $request, SystemCheck $system)
+    {
+        if ($missing = array_merge($system->missingFor('zip'), $system->missingFor('excel'))) {
+            return back()->withErrors(['export' => __('admin.system.missing', ['ext' => implode(', ', $missing)])]);
+        }
+        $from = $request->query('from') ? ProjectController::period($request)[0] : today_local()->startOfMonth();
+        $to = $request->query('to') ? ProjectController::period($request)[1] : today_local();
+        $entries = TimeEntry::done()->betweenDates($from->toDateString(), $to->toDateString())
+            ->with(['user:id,name', 'project:id,key,title', 'task.department'])->orderBy('work_date')->get();
+        $h = fn (int $m) => round($m / 60, 2);
+        $sum = fn ($groups, $label) => $groups->map(fn ($g) => [$label($g->first()), $h((int) $g->sum('minutes'))])->sortByDesc(1)->values()->all();
+        Audit::log('export.time_all', null, ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'entries' => $entries->count()]);
+
+        return (new Table(__('ui.time.title')))
+            ->sheet(__('ui.time.by_project'), [__('ui.nav.projects'), __('ui.time.hours')], $sum($entries->groupBy('project_id'), fn ($e) => $e->project->key.' · '.$e->project->title))
+            ->sheet(__('ui.time.by_department'), [__('ui.task.fields.department_id'), __('ui.time.hours')], $sum($entries->groupBy(fn ($e) => $e->task?->department_id ?? 0), fn ($e) => $e->task?->department?->label() ?? '—'))
+            ->sheet(__('ui.time.by_person'), [__('admin.users.name'), __('ui.time.hours')], $sum($entries->groupBy('user_id'), fn ($e) => $e->user->name))
+            ->sheet(__('ui.time.entries'), [__('ui.time.date'), __('admin.users.name'), __('ui.nav.projects'), __('ui.export.code'), __('ui.time.hours'), __('ui.time.note')],
+                $entries->map(fn ($e) => [$e->work_date->format('d/m/Y'), $e->user->name, $e->project->title, $e->task_code, $h($e->minutes), (string) $e->note])->all())
+            ->download('time-'.$from->format('Ymd').'-'.$to->format('Ymd').'.xlsx');
     }
 }

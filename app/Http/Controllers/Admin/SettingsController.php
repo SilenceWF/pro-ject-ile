@@ -99,6 +99,17 @@ class SettingsController extends Controller
         return back()->with('status', __('ui.saved'));
     }
 
+    /** Time tracking: on/off, lock after N days, longest timer. */
+    public function time(Request $request, Settings $settings)
+    {
+        $data = $request->validate(['enabled' => 'boolean', 'lock_days' => 'required|integer|min:0|max:365', 'max_timer_hours' => 'required|integer|min:1|max:24']);
+        $value = ['enabled' => $request->boolean('enabled'), 'lock_days' => (int) $data['lock_days'], 'max_timer_hours' => (int) $data['max_timer_hours']];
+        $settings->set('time', $value);
+        Audit::log('settings.time_changed', null, $value);
+
+        return back()->with('status', __('ui.saved'));
+    }
+
     /** Send a test message to the signed-in admin (works even while sending is switched off). */
     public function mailTest(Request $request, MailStatus $mail)
     {

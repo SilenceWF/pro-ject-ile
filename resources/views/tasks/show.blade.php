@@ -162,6 +162,10 @@
             @unless ($ro)<button class="btn-primary w-full">{{ __('ui.save') }}</button>@endunless
         </form>
 
+        @if ($time['enabled'] || $time['total'])
+            @include('tasks.partials.time')
+        @endif
+
         <section class="card">
             <h2 class="flex items-center gap-2 text-base">{!! icon_svg('link', 'size-4') !!}{{ __('ui.task.depends_on') }}</h2>
             <p class="hint">{{ __('ui.task.depends_hint') }}</p>

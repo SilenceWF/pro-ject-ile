@@ -14,6 +14,7 @@ through a **company pack**.
 - **Members by person or by department:** add a whole department and every member of it can see the project and work on its tasks. Roles: lead, editor, viewer.
 - **Tasks:** subtasks, checklist, assignee and/or department, priority, start and due dates, estimate, dependencies, comments with `@mentions`, files (kept on the server, served only after a permission check).
 - **Five views:** list with filters, Kanban board with drag and drop and custom columns, Gantt with dependency arrows (drag to reschedule), month calendar, and project history.
+- **Time tracking:** a timer on every task (one running per person, shown in the header), time added by hand (`1:30`, `1.5`, `90m`) and a weekly timesheet; time against the estimate per task, department and project, with Excel exports. Each person's hours are visible only to them, the project leads and admins; everyone else sees totals. Entries lock after a set number of days, and admin corrections are audited.
 - **My work:** everything assigned to me or my departments, grouped as overdue, today, next 7 days, later.
 - **Notifications:** in the app and by email (Microsoft 365 Graph or SMTP): assignment, done, blocked, mentions. A **morning summary** for project leads on working days.
 - **Light and dark theme**, with colours per theme set by the company pack. Greek and English.
@@ -23,7 +24,7 @@ through a **company pack**.
 - **Exports:** Excel (project tasks, overview, requests) and PDF (project card, design record).
 - **Security:** Microsoft Entra ID sign-in, server-side permission checks, append-only audit log (database triggers), no external CDNs.
 
-**Coming next:** wiki, time tracking and a Microsoft Teams tab.
+**Coming next:** wiki and a Microsoft Teams tab.
 
 ## Quick start (local, about 2 minutes)
 

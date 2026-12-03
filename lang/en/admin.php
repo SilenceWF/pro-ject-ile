@@ -225,4 +225,9 @@ return [
         'title_field' => 'Request title', 'title_field_hint' => 'Which field becomes the title of the request.',
         'color' => 'Colour', 'due_days' => 'Days until the due date', 'attachments' => 'The requester can attach files',
     ],
+    'time' => [
+        'title' => 'Time tracking', 'lead' => 'A timer and time entries on tasks. Each person\'s hours are visible only to them, project leads and admins.',
+        'enabled' => 'On', 'lock_days' => 'Lock after (days)', 'max_timer' => 'Longest timer (hours)',
+        'hint' => '0 days = never lock. Once locked, only an admin can correct an entry, and the correction is written to the audit log.',
+    ],
 ];

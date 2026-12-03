@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Notifications\Mentioned;
 use App\Services\History;
 use App\Services\Tasks;
+use App\Services\TimeTracking;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -55,6 +56,7 @@ class TaskController extends Controller
             'people' => $project->people(),
             'departments' => $project->memberDepartments(),
             'activities' => $task->activities()->with('user')->limit(40)->get(),
+            'time' => $this->timeCard($task, $request->user()),
             'candidates' => $project->tasks()->visibleIn($project, $request->user())->whereKeyNot($task->id)->whereNotIn('id', $task->dependencies->pluck('id'))->orderBy('number')->get(['id', 'number', 'title']),
         ]);
     }
@@ -323,5 +325,27 @@ class TaskController extends Controller
         }
 
         return $data;
+    }
+
+    /** What the task page shows about time: the total for everyone, entries only for whom may see them. */
+    private function timeCard(Task $task, User $user): array
+    {
+        $time = app(TimeTracking::class);
+        $seesPeople = TimeTracking::seesPeople($task->project, $user);
+        $entries = $task->timeEntries()->done()->with('user:id,name')
+            ->when(! $seesPeople, fn ($q) => $q->where('user_id', $user->id))
+            ->orderByDesc('work_date')->orderByDesc('id')->get();
+        $running = $time->running($user);
+
+        return [
+            'enabled' => TimeTracking::enabled(),
+            'total' => (int) $task->timeEntries()->done()->sum('minutes'),
+            'estimate' => $task->estimate_hours !== null ? (int) round((float) $task->estimate_hours * 60) : null,
+            'entries' => $entries,
+            'seesPeople' => $seesPeople,
+            'canLog' => $time->canLog($task, $user),
+            'running' => $running?->task_id === $task->id ? $running : null,
+            'service' => $time,
+        ];
     }
 }

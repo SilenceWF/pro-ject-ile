@@ -11,6 +11,7 @@
                     @if ($task->checklist_count)<span title="{{ __('ui.task.checklist') }}">{!! icon_svg('list-checks', 'inline size-3.5 align-[-2px]') !!} {{ $task->checklist_done_count }}/{{ $task->checklist_count }}</span>@endif
                     @if ($task->comments_count)<span>{!! icon_svg('message-square', 'inline size-3.5 align-[-2px]') !!} {{ $task->comments_count }}</span>@endif
                     @if ($task->attachments_count)<span>{!! icon_svg('paperclip', 'inline size-3.5 align-[-2px]') !!} {{ $task->attachments_count }}</span>@endif
+                    @if ($task->spent_minutes)<span @class(['tabular-nums', 'font-semibold text-bad' => $task->estimate_hours !== null && $task->spent_minutes > $task->estimate_hours * 60]) title="{{ __('ui.time.title') }}">{!! icon_svg('timer', 'inline size-3.5 align-[-2px]') !!} {{ \App\Support\Duration::format((int) $task->spent_minutes) }}@if ($task->estimate_hours !== null) / {{ \App\Support\Duration::format((int) round($task->estimate_hours * 60)) }}@endif</span>@endif
                     @if ($task->dependencies->isNotEmpty())<span title="{{ __('ui.task.depends_on') }}">{!! icon_svg('link', 'inline size-3.5 align-[-2px]') !!} {{ $task->dependencies->map(fn ($d) => '#'.$d->number)->implode(' ') }}</span>@endif
                 </div>
             </div>
