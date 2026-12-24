@@ -76,7 +76,7 @@ return [
         'roles' => ['lead' => 'Lead', 'editor' => 'Editor', 'viewer' => 'Viewer'],
         'roles_hint' => 'Lead: settings and members. Editor: tasks. Viewer: reads and comments. Whoever a task is assigned to can always update it.',
         'views_label' => 'Views',
-        'views' => ['request' => 'Request', 'list' => 'List', 'board' => 'Board', 'gantt' => 'Gantt', 'calendar' => 'Calendar', 'activity' => 'History', 'time' => 'Time'],
+        'views' => ['request' => 'Request', 'list' => 'List', 'board' => 'Board', 'gantt' => 'Gantt', 'calendar' => 'Calendar', 'activity' => 'History', 'time' => 'Time', 'wiki' => 'Wiki'],
     ],
 
     'task' => [
