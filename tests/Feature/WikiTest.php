@@ -76,6 +76,17 @@ class WikiTest extends TestCase
         $this->assertFalse(WikiSpace::where('project_id', $request->id)->exists());
     }
 
+    public function test_every_project_tab_has_a_label(): void
+    {
+        $user = $this->person('manager');
+        $project = $this->project(['production']);
+        foreach (['el', 'en'] as $locale) {
+            $user->forceFill(['locale' => $locale])->save();
+            $this->withSession(['locale' => $locale])->actingAs($user)->get("/projects/{$project->key}")->assertOk()
+                ->assertSee("/projects/{$project->key}?view=wiki", false)->assertDontSee('ui.project.');
+        }
+    }
+
     public function test_only_allowed_content_is_rendered(): void
     {
         $evil = ['type' => 'doc', 'content' => [

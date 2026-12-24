@@ -15,6 +15,8 @@ class DigestTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // The tests below happen in this week, so the late task has to be late in it too, whatever day they run.
+        Carbon::setTestNow(Carbon::parse('2026-12-02 06:00', 'UTC'));
         $this->installDemo();
         $project = $this->project(['rnd']);
         app(Tasks::class)->create($project, ['title' => 'Late one', 'due_date' => today_local()->subDays(2)->toDateString()], $this->person('manager'));
